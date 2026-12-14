@@ -1,10 +1,10 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 COPY . .
 
-ARG VITE_N8N_WEBHOOK_URL
+ARG VITE_N8N_WEBHOOK_URL=""
 ENV VITE_N8N_WEBHOOK_URL=$VITE_N8N_WEBHOOK_URL
 
 RUN npm run build
