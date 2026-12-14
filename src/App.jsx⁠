@@ -1,1 +1,2112 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  CreditCard,
+  User,
+  Users,
+  KeyRound,
+  ShoppingBag,
+  ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Plus,
+  Copy,
+  Check,
+  Sparkles,
+  LogOut,
+  LogIn,
+  Gift,
+  Award,
+  RefreshCw,
+  SlidersHorizontal,
+  Edit3,
+  Trash2,
+  Database,
+  ArrowRight
+} from 'lucide-react';
 
+// --- INITIAL MOCK DATA & CONFIGURATION ---
+
+const DAYS_OF_WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+const PRICES = {
+  golfbude: 35,
+  christoph: 85, // Beinhaltet Christoph + Golfbude
+};
+
+// Hilfsfunktion zur Datumsformatierung
+const getWeekDates = (weekOffset = 0) => {
+  const now = new Date();
+  const currentDay = now.getDay(); // 0 = So, 1 = Mo
+  const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday + weekOffset * 7);
+
+  return DAYS_OF_WEEK.map((dayName, idx) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + idx);
+    const isoDate = d.toISOString().split('T')[0];
+    const formatted = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+    return {
+      dayName,
+      isoDate,
+      formatted,
+      fullDate: d
+    };
+  });
+};
+
+// Zufälligen 6-stelligen Nuki PIN generieren
+const generateNukiPin = () => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
+export default function App() {
+  // --- AUTH & USER STATE ---
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [activeTab, setActiveTab] = useState('calendar'); // 'calendar' | 'bookings' | 'shop' | 'admin'
+  const [user, setUser] = useState({
+    id: 'usr_101',
+    name: 'Max Mustermann',
+    email: 'max.mustermann@golfclub.de',
+    membership: 'VIP Member',
+    balance: 145.0,
+    packages: ['1x TrackMan Analyse frei']
+  });
+
+  // --- CALENDAR & BOOKING STATE ---
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [slotFilter, setSlotFilter] = useState('all'); // 'all' | 'golfbude' | 'christoph' | 'group'
+
+  // Simulierte Basis-Belegungen und Gruppentermine (NocoDB Simulation)
+  const weekDates = useMemo(() => getWeekDates(weekOffset), [weekOffset]);
+
+  // Initiale Buchungen (blockieren Ressourcen)
+  const [bookings, setBookings] = useState(() => {
+    const initialWeek = getWeekDates(0);
+    return [
+      {
+        id: 'bk_001',
+        userId: 'usr_101',
+        userName: 'Max Mustermann',
+        type: 'christoph', // 'golfbude' | 'christoph' | 'group'
+        title: 'Einzeltraining mit Christoph (inkl. Golfbude)',
+        date: initialWeek[2].isoDate,
+        dateFormatted: `${initialWeek[2].dayName}, ${initialWeek[2].formatted}`,
+        hour: 16,
+        price: 85,
+        nukiPin: '482910',
+        status: 'confirmed',
+        resourcesBlocked: ['golfbude', 'christoph']
+      },
+      {
+        id: 'bk_002',
+        userId: 'usr_999',
+        userName: 'Anna Weber',
+        type: 'golfbude',
+        title: 'Golfbude Simulator',
+        date: initialWeek[0].isoDate,
+        dateFormatted: `${initialWeek[0].dayName}, ${initialWeek[0].formatted}`,
+        hour: 11,
+        price: 35,
+        nukiPin: '910384',
+        status: 'confirmed',
+        resourcesBlocked: ['golfbude']
+      },
+      {
+        id: 'bk_003',
+        userId: 'usr_888',
+        userName: 'Thomas Klein',
+        type: 'christoph',
+        title: 'Einzeltraining mit Christoph',
+        date: initialWeek[1].isoDate,
+        dateFormatted: `${initialWeek[1].dayName}, ${initialWeek[1].formatted}`,
+        hour: 14,
+        price: 85,
+        nukiPin: '774120',
+        status: 'confirmed',
+        resourcesBlocked: ['golfbude', 'christoph']
+      },
+      {
+        id: 'bk_004',
+        userId: 'usr_777',
+        userName: 'Extern / Turniervorbereitung',
+        type: 'christoph_only', // Christoph ist auswärts, Golfbude wäre theoretisch frei
+        title: 'Christoph Auswärtstermin',
+        date: initialWeek[3].isoDate,
+        dateFormatted: `${initialWeek[3].dayName}, ${initialWeek[3].formatted}`,
+        hour: 10,
+        price: 0,
+        nukiPin: null,
+        status: 'confirmed',
+        resourcesBlocked: ['christoph']
+      }
+    ];
+  });
+
+  // Gruppentermine & Workshops
+  const [groupEvents, setGroupEvents] = useState(() => {
+    const initialWeek = getWeekDates(0);
+    return [
+      {
+        id: 'grp_01',
+        title: 'Putt- & Chipping-Clinic',
+        instructor: 'Christoph',
+        date: initialWeek[2].isoDate,
+        dateFormatted: `${initialWeek[2].dayName}, ${initialWeek[2].formatted}`,
+        hour: 18,
+        duration: 2, // 18:00 - 20:00
+        price: 45,
+        maxSpots: 6,
+        enrolledUserIds: ['usr_201', 'usr_202', 'usr_203'],
+        description: 'Intensives Kurzspiel-Training mit Videoanalyse und SAM PuttLab in der Golfbude.'
+      },
+      {
+        id: 'grp_02',
+        title: 'TrackMan Combine Abend',
+        instructor: 'Christoph',
+        date: initialWeek[4].isoDate,
+        dateFormatted: `${initialWeek[4].dayName}, ${initialWeek[4].formatted}`,
+        hour: 17,
+        duration: 2,
+        price: 39,
+        maxSpots: 4,
+        enrolledUserIds: ['usr_204', 'usr_205'],
+        description: 'Teste deine Längenkontrolle im standardisierten TrackMan Combine Test.'
+      },
+      {
+        id: 'grp_03',
+        title: 'Sonntags-Scramble Simulator Cup',
+        instructor: 'Golfbude Team',
+        date: initialWeek[6].isoDate,
+        dateFormatted: `${initialWeek[6].dayName}, ${initialWeek[6].formatted}`,
+        hour: 14,
+        duration: 3,
+        price: 30,
+        maxSpots: 8,
+        enrolledUserIds: ['usr_201', 'usr_202', 'usr_203', 'usr_204', 'usr_205', 'usr_206'],
+        description: '18 Loch Pebble Beach im 2er Scramble Modus inkl. Getränk.'
+      }
+    ];
+  });
+
+  // Gutscheine (NocoDB Vouchers Tabelle)
+  const [vouchers, setVouchers] = useState([
+    { code: 'GOLF20', value: 20, scope: 'all', used: false, label: '20 € Universal-Gutschein' },
+    { code: 'BUDE15', value: 15, scope: 'golfbude', used: false, label: '15 € Golfbude Gutschein' },
+    { code: 'PRO25', value: 25, scope: 'christoph', used: false, label: '25 € Trainer-Gutschein' }
+  ]);
+
+  // Transaktions-Historie
+  const [transactions, setTransactions] = useState([
+    { id: 'tx_1', date: '01.12.2026', text: 'Guthaben-Aufladung + Bonus', amount: +220.0, invoice: 'RE-2026-0891' },
+    { id: 'tx_2', date: '05.12.2026', text: 'Einzeltraining mit Christoph', amount: -85.0, invoice: 'Verrechnung' },
+    { id: 'tx_3', date: '09.12.2026', text: 'Gutschein Einlösung (START10)', amount: +10.0, invoice: 'Gutschein' }
+  ]);
+
+  // --- UI & MODAL STATES ---
+  const [bookingModal, setBookingModal] = useState(null); // { mode: 'slot' | 'group', dateObj, hour, groupEvent }
+  const [selectedBookingType, setSelectedBookingType] = useState('golfbude'); // 'golfbude' | 'christoph'
+  const [voucherInput, setVoucherInput] = useState('');
+  const [appliedVoucher, setAppliedVoucher] = useState(null);
+  const [voucherError, setVoucherError] = useState('');
+
+  const [rescheduleModal, setRescheduleModal] = useState(null); // booking object
+  const [rescheduleHour, setRescheduleHour] = useState(12);
+  const [rescheduleDayIdx, setRescheduleDayIdx] = useState(0);
+
+  const [toast, setToast] = useState(null);
+  const [copiedPinId, setCopiedPinId] = useState(null);
+
+  // Shop States
+  const [customVoucherScope, setCustomVoucherScope] = useState('all');
+  const [customVoucherAmount, setCustomVoucherAmount] = useState(50);
+
+  // Admin States
+  const [adminUserAdjustAmount, setAdminUserAdjustAmount] = useState(50);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  // --- AVAILABILITY LOGIC (KERN-LOGIK FÜR RESSOURCEN) ---
+  const getSlotStatus = (isoDate, hour) => {
+    // 1. Prüfe Gruppentermine (Gruppentermine belegen ebenfalls Golfbude & Christoph)
+    const groupEvent = groupEvents.find(
+      (ev) => ev.date === isoDate && hour >= ev.hour && hour < ev.hour + ev.duration
+    );
+    if (groupEvent) {
+      const isUserEnrolled = groupEvent.enrolledUserIds.includes(user.id);
+      const isFull = groupEvent.enrolledUserIds.length >= groupEvent.maxSpots;
+      return {
+        status: 'group',
+        groupEvent,
+        isStartHour: hour === groupEvent.hour,
+        isUserEnrolled,
+        isFull,
+        golfbudeFree: false,
+        christophFree: false
+      };
+    }
+
+    // 2. Prüfe Einzelbuchungen für diesen Tag & Stunde
+    const activeBookings = bookings.filter(
+      (b) => b.status === 'confirmed' && b.date === isoDate && b.hour === hour
+    );
+
+    const golfbudeBlocked = activeBookings.some((b) => b.resourcesBlocked.includes('golfbude'));
+    const christophBlocked = activeBookings.some((b) => b.resourcesBlocked.includes('christoph'));
+    const userOwnBooking = activeBookings.find((b) => b.userId === user.id);
+
+    const golfbudeFree = !golfbudeBlocked;
+    // Training bei Christoph benötigt SOWOHL Christoph ALS AUCH die Golfbude!
+    const christophTrainingFree = !golfbudeBlocked && !christophBlocked;
+
+    if (userOwnBooking) {
+      return {
+        status: 'own_booking',
+        booking: userOwnBooking,
+        golfbudeFree: false,
+        christophFree: false
+      };
+    }
+
+    if (!golfbudeFree && !christophTrainingFree) {
+      return {
+        status: 'booked',
+        golfbudeFree: false,
+        christophFree: false
+      };
+    }
+
+    return {
+      status: 'available',
+      golfbudeFree,
+      christophFree: christophTrainingFree
+    };
+  };
+
+  // --- HANDLERS ---
+
+  const openSlotBookingModal = (dateObj, hour, slotInfo) => {
+    if (!isLoggedIn) {
+      showToast('Bitte logge dich zuerst ein, um einen Termin zu buchen.', 'error');
+      return;
+    }
+    setVoucherInput('');
+    setAppliedVoucher(null);
+    setVoucherError('');
+
+    // Standardauswahl basierend auf Verfügbarkeit und aktivem Filter
+    if (slotFilter === 'christoph' && slotInfo.christophFree) {
+      setSelectedBookingType('christoph');
+    } else if (slotInfo.golfbudeFree) {
+      setSelectedBookingType('golfbude');
+    } else if (slotInfo.christophFree) {
+      setSelectedBookingType('christoph');
+    }
+
+    setBookingModal({
+      mode: 'slot',
+      dateObj,
+      hour,
+      slotInfo
+    });
+  };
+
+  const openGroupBookingModal = (groupEvent) => {
+    if (!isLoggedIn) {
+      showToast('Bitte logge dich zuerst ein, um einen Gruppentermin zu buchen.', 'error');
+      return;
+    }
+    if (groupEvent.enrolledUserIds.includes(user.id)) {
+      showToast('Du bist für diesen Gruppentermin bereits angemeldet!', 'info');
+      return;
+    }
+    if (groupEvent.enrolledUserIds.length >= groupEvent.maxSpots) {
+      showToast('Dieser Gruppentermin ist leider bereits ausgebucht.', 'error');
+      return;
+    }
+    setVoucherInput('');
+    setAppliedVoucher(null);
+    setVoucherError('');
+    setBookingModal({
+      mode: 'group',
+      groupEvent
+    });
+  };
+
+  const handleApplyVoucher = () => {
+    setVoucherError('');
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) return;
+
+    const found = vouchers.find((v) => v.code === code && !v.used);
+    if (!found) {
+      setVoucherError('Gutschein ungültig oder bereits eingelöst.');
+      return;
+    }
+
+    if (bookingModal.mode === 'slot') {
+      if (found.scope !== 'all' && found.scope !== selectedBookingType) {
+        setVoucherError(
+          `Dieser Gutschein gilt nur für: ${
+            found.scope === 'golfbude' ? 'Golfbude Simulator' : 'Trainerstunden'
+          }.`
+        );
+        return;
+      }
+    }
+
+    setAppliedVoucher(found);
+  };
+
+  const calculateFinalPrice = () => {
+    if (!bookingModal) return 0;
+    const basePrice =
+      bookingModal.mode === 'group'
+        ? bookingModal.groupEvent.price
+        : PRICES[selectedBookingType];
+    const discount = appliedVoucher ? appliedVoucher.value : 0;
+    return Math.max(0, basePrice - discount);
+  };
+
+  const handleConfirmBooking = () => {
+    const finalPrice = calculateFinalPrice();
+    if (user.balance < finalPrice) {
+      showToast('Nicht genügend Guthaben! Bitte lade zuerst dein Guthaben auf.', 'error');
+      return;
+    }
+
+    const newPin = generateNukiPin();
+
+    if (bookingModal.mode === 'slot') {
+      const { dateObj, hour } = bookingModal;
+      const isTraining = selectedBookingType === 'christoph';
+
+      const newBooking = {
+        id: `bk_${Date.now()}`,
+        userId: user.id,
+        userName: user.name,
+        type: selectedBookingType,
+        title: isTraining
+          ? 'Einzeltraining mit Christoph (inkl. Golfbude)'
+          : 'Golfbude Simulator (Freies Training)',
+        date: dateObj.isoDate,
+        dateFormatted: `${dateObj.dayName}, ${dateObj.formatted}`,
+        hour,
+        price: finalPrice,
+        nukiPin: newPin,
+        status: 'confirmed',
+        // KRITISCHE LOGIK: Training blockiert beide Ressourcen!
+        resourcesBlocked: isTraining ? ['golfbude', 'christoph'] : ['golfbude']
+      };
+
+      setBookings((prev) => [...prev, newBooking]);
+      setTransactions((prev) => [
+        {
+          id: `tx_${Date.now()}`,
+          date: new Date().toLocaleDateString('de-DE'),
+          text: newBooking.title,
+          amount: -finalPrice,
+          invoice: 'Guthaben-Abzug'
+        },
+        ...prev
+      ]);
+    } else if (bookingModal.mode === 'group') {
+      const ev = bookingModal.groupEvent;
+      setGroupEvents((prev) =>
+        prev.map((item) =>
+          item.id === ev.id
+            ? { ...item, enrolledUserIds: [...item.enrolledUserIds, user.id] }
+            : item
+        )
+      );
+
+      // Auch als Buchung für "Meine Buchungen" & Nuki Code hinterlegen
+      const groupBookingEntry = {
+        id: `bk_grp_${Date.now()}`,
+        groupEventId: ev.id,
+        userId: user.id,
+        userName: user.name,
+        type: 'group',
+        title: `Gruppe: ${ev.title}`,
+        date: ev.date,
+        dateFormatted: ev.dateFormatted,
+        hour: ev.hour,
+        duration: ev.duration,
+        price: finalPrice,
+        nukiPin: newPin,
+        status: 'confirmed',
+        resourcesBlocked: ['golfbude', 'christoph']
+      };
+
+      setBookings((prev) => [...prev, groupBookingEntry]);
+      setTransactions((prev) => [
+        {
+          id: `tx_${Date.now()}`,
+          date: new Date().toLocaleDateString('de-DE'),
+          text: `Gruppentermin: ${ev.title}`,
+          amount: -finalPrice,
+          invoice: 'Guthaben-Abzug'
+        },
+        ...prev
+      ]);
+    }
+
+    // Guthaben abziehen
+    setUser((prev) => ({ ...prev, balance: prev.balance - finalPrice }));
+
+    // Gutschein als verbraucht markieren
+    if (appliedVoucher) {
+      setVouchers((prev) =>
+        prev.map((v) => (v.code === appliedVoucher.code ? { ...v, used: true } : v))
+      );
+    }
+
+    setBookingModal(null);
+    showToast(`Buchung bestätigt! Dein Nuki-Türcode (${newPin}) wurde generiert.`);
+  };
+
+  const handleCancelBooking = (booking) => {
+    // Guthaben erstatten
+    setUser((prev) => ({ ...prev, balance: prev.balance + booking.price }));
+
+    if (booking.type === 'group' && booking.groupEventId) {
+      setGroupEvents((prev) =>
+        prev.map((ev) =>
+          ev.id === booking.groupEventId
+            ? { ...ev, enrolledUserIds: ev.enrolledUserIds.filter((id) => id !== user.id) }
+            : ev
+        )
+      );
+    }
+
+    setBookings((prev) => prev.filter((b) => b.id !== booking.id));
+    setTransactions((prev) => [
+      {
+        id: `tx_${Date.now()}`,
+        date: new Date().toLocaleDateString('de-DE'),
+        text: `Storno-Erstattung: ${booking.title}`,
+        amount: +booking.price,
+        invoice: 'Storno < 24h Kulanz'
+      },
+      ...prev
+    ]);
+
+    showToast(`Buchung storniert. ${booking.price.toFixed(2)} € wurden deinem Guthaben gutgeschrieben.`);
+  };
+
+  const handleOpenReschedule = (booking) => {
+    setRescheduleModal(booking);
+    setRescheduleHour(booking.hour);
+    const dayIndex = weekDates.findIndex((d) => d.isoDate === booking.date);
+    setRescheduleDayIdx(dayIndex >= 0 ? dayIndex : 0);
+  };
+
+  const handleConfirmReschedule = () => {
+    if (!rescheduleModal) return;
+    const targetDateObj = weekDates[rescheduleDayIdx];
+
+    // Prüfe ob neuer Slot frei ist (ignoriere aktuelle Buchung)
+    const conflict = bookings.some(
+      (b) =>
+        b.id !== rescheduleModal.id &&
+        b.status === 'confirmed' &&
+        b.date === targetDateObj.isoDate &&
+        b.hour === rescheduleHour &&
+        b.resourcesBlocked.some((res) => rescheduleModal.resourcesBlocked.includes(res))
+    );
+
+    if (conflict) {
+      showToast('Dieser Zeitslot ist leider bereits belegt. Bitte wähle eine andere Uhrzeit.', 'error');
+      return;
+    }
+
+    const updatedPin = generateNukiPin();
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === rescheduleModal.id
+          ? {
+              ...b,
+              date: targetDateObj.isoDate,
+              dateFormatted: `${targetDateObj.dayName}, ${targetDateObj.formatted}`,
+              hour: rescheduleHour,
+              nukiPin: updatedPin
+            }
+          : b
+      )
+    );
+
+    setRescheduleModal(null);
+    showToast(`Termin erfolgreich umgebucht! Neuer Nuki-PIN: ${updatedPin}`);
+  };
+
+  const handleTopUpBalance = (payAmount, creditAmount, label) => {
+    setUser((prev) => ({ ...prev, balance: prev.balance + creditAmount }));
+    const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    setTransactions((prev) => [
+      {
+        id: `tx_${Date.now()}`,
+        date: new Date().toLocaleDateString('de-DE'),
+        text: label,
+        amount: +creditAmount,
+        invoice: invoiceNum
+      },
+      ...prev
+    ]);
+    showToast(`${creditAmount.toFixed(2)} € Guthaben aufgeladen! Rechnung ${invoiceNum} erstellt.`);
+  };
+
+  const handleBuyPackage = (pkgTitle, price, creditBonus = 0) => {
+    setUser((prev) => ({
+      ...prev,
+      balance: prev.balance + creditBonus,
+      packages: [...prev.packages, pkgTitle]
+    }));
+    const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    setTransactions((prev) => [
+      {
+        id: `tx_${Date.now()}`,
+        date: new Date().toLocaleDateString('de-DE'),
+        text: `Paketkauf: ${pkgTitle}`,
+        amount: creditBonus > 0 ? +creditBonus : 0,
+        invoice: invoiceNum
+      },
+      ...prev
+    ]);
+    showToast(`"${pkgTitle}" erfolgreich gebucht! Rechnung ${invoiceNum} wurde hinterlegt.`);
+  };
+
+  const handleBuyVoucher = () => {
+    const scopePrefix =
+      customVoucherScope === 'golfbude'
+        ? 'BUDE'
+        : customVoucherScope === 'christoph'
+        ? 'PRO'
+        : 'GOLF';
+    const newCode = `${scopePrefix}${customVoucherAmount}-${Math.floor(10 + Math.random() * 89)}`;
+    const scopeLabel =
+      customVoucherScope === 'golfbude'
+        ? 'Nur Golfbude'
+        : customVoucherScope === 'christoph'
+        ? 'Nur Trainerstunden'
+        : 'Universal (Golfbude & Trainer)';
+
+    const newVoucher = {
+      code: newCode,
+      value: customVoucherAmount,
+      scope: customVoucherScope,
+      used: false,
+      label: `${customVoucherAmount} € Gutschein (${scopeLabel})`
+    };
+
+    setVouchers((prev) => [newVoucher, ...prev]);
+    const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    setTransactions((prev) => [
+      {
+        id: `tx_${Date.now()}`,
+        date: new Date().toLocaleDateString('de-DE'),
+        text: `Gutschein gekauft (${newCode})`,
+        amount: 0,
+        invoice: invoiceNum
+      },
+      ...prev
+    ]);
+    showToast(`Gutschein erstellt! Code: ${newCode} (Kann direkt bei Buchung eingelöst werden)`);
+  };
+
+  const copyToClipboard = (text, id) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedPinId(id);
+    setTimeout(() => setCopiedPinId(null), 2000);
+  };
+
+  // Eigene Buchungen des aktuellen Users
+  const myBookings = bookings
+    .filter((b) => b.userId === user.id && b.status === 'confirmed')
+    .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+
+  // --- RENDER: LOGIN SCREEN (OPTIONAL TESTBAR) ---
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4 relative overflow-hidden">
+        {/* Dekorative Hintergründe */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
+
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl overflow-hidden z-10 border border-slate-200">
+          <div className="bg-emerald-900 p-8 text-center text-white">
+            <div className="w-16 h-16 bg-emerald-800 border border-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <Award className="w-9 h-9 text-emerald-300" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight">Golfbude & Academy</h1>
+            <p className="text-emerald-200 text-sm mt-1">
+              Indoor Simulator • TrackMan • Training mit Christoph
+            </p>
+          </div>
+
+          <div className="p-8 space-y-5">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                E-Mail Adresse (Mitgliedskonto)
+              </label>
+              <input
+                type="email"
+                defaultValue="max.mustermann@golfclub.de"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                Passwort
+              </label>
+              <input
+                type="password"
+                defaultValue="••••••••••••"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+              />
+            </div>
+
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              <div className="text-xs text-emerald-900">
+                <span className="font-semibold">VIP Membership aktiv:</span> Vorzugspreise für
+                Golfbude-Slots, 14 Tage Vorausbuchungsrecht & automatischer Nuki Smart-Access.
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setIsLoggedIn(true);
+                showToast('Willkommen zurück, Max!');
+              }}
+              className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogIn className="w-5 h-5" />
+              Als VIP Member einloggen
+            </button>
+
+            <div className="text-center pt-2">
+              <span className="text-xs text-slate-400">
+                Verbunden mit NocoDB Backend • Nuki Smart Lock API v2
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- RENDER: MAIN APP ---
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
+      {/* TOAST NOTIFICATION */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-md animate-bounce">
+          <div
+            className={`flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl border text-white ${
+              toast.type === 'error'
+                ? 'bg-red-600 border-red-500'
+                : toast.type === 'info'
+                ? 'bg-slate-800 border-slate-700'
+                : 'bg-emerald-800 border-emerald-600'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <AlertCircle className="w-5 h-5 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-300" />
+            )}
+            <span className="text-sm font-medium">{toast.message}</span>
+          </div>
+        </div>
+      )}
+
+      {/* TOP HEADER */}
+      <header className="bg-emerald-950 text-white shadow-lg sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between py-3.5 gap-4">
+            {/* Logo & Brand */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-emerald-700 rounded-xl flex items-center justify-center shadow-inner border border-emerald-500/40">
+                <Award className="w-6 h-6 text-emerald-200" />
+              </div>
+              <div>
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight leading-none">
+                  Golfbude & Academy
+                </h1>
+                <p className="text-xs text-emerald-300/90 mt-1">
+                  Simulator & Training mit Christoph
+                </p>
+              </div>
+            </div>
+
+            {/* Right User & Wallet Controls */}
+            <div className="flex items-center gap-3 sm:gap-5">
+              {/* Guthaben Widget */}
+              <div className="bg-emerald-900/90 border border-emerald-700/70 rounded-xl px-3.5 py-1.5 flex items-center gap-3">
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
+                    Dein Guthaben
+                  </div>
+                  <div className="text-base sm:text-lg font-bold text-white leading-tight">
+                    {user.balance.toFixed(2).replace('.', ',')} €
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveTab('shop')}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer shadow-sm"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Aufladen</span>
+                </button>
+              </div>
+
+              {/* User Profile & Membership Badge */}
+              <div className="hidden md:flex items-center gap-3 pl-2 border-l border-emerald-800">
+                <div className="text-right">
+                  <div className="text-sm font-semibold">{user.name}</div>
+                  <div className="inline-flex items-center gap-1 text-[11px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-medium">
+                    <Sparkles className="w-3 h-3" />
+                    {user.membership}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsLoggedIn(false)}
+                  title="Logout / Login-Ansicht testen"
+                  className="p-2 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-emerald-300 hover:text-white transition cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* NAVIGATION TABS */}
+          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 pt-1 border-t border-emerald-900/80">
+            <button
+              onClick={() => setActiveTab('calendar')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+                activeTab === 'calendar'
+                  ? 'border-emerald-400 text-white bg-emerald-900/40'
+                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+              }`}
+            >
+              <CalendarIcon className="w-4 h-4" />
+              Wochenansicht (Buchen)
+            </button>
+
+            <button
+              onClick={() => setActiveTab('bookings')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+                activeTab === 'bookings'
+                  ? 'border-emerald-400 text-white bg-emerald-900/40'
+                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+              }`}
+            >
+              <KeyRound className="w-4 h-4" />
+              Meine Buchungen & Nuki
+              {myBookings.length > 0 && (
+                <span className="bg-emerald-500 text-emerald-950 text-xs font-bold px-2 py-0.5 rounded-full">
+                  {myBookings.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('shop')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+                activeTab === 'shop'
+                  ? 'border-emerald-400 text-white bg-emerald-900/40'
+                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4" />
+              Shop (Guthaben, Pakete & Gutscheine)
+            </button>
+
+            <button
+              onClick={() => setActiveTab('admin')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ml-auto ${
+                activeTab === 'admin'
+                  ? 'border-amber-400 text-amber-300 bg-emerald-900/40'
+                  : 'border-transparent text-emerald-400/80 hover:text-amber-200'
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              Admin-Vorschau (NocoDB)
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      {/* MAIN CONTENT AREA */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* =================================================================== */}
+        {/* TAB 1: WOCHENANSICHT (CLIENT KALENDER)                              */}
+        {/* =================================================================== */}
+        {activeTab === 'calendar' && (
+          <div className="space-y-6">
+            {/* Top Controls: Week Switcher & Resource Filters */}
+            <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* Week Navigation */}
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setWeekOffset((w) => w - 1)}
+                  className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+                  title="Vorherige Woche"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <div className="text-center min-w-[180px]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                    {weekOffset === 0
+                      ? 'Aktuelle Woche'
+                      : weekOffset === 1
+                      ? 'Nächste Woche'
+                      : `Woche ${weekOffset > 0 ? `+${weekOffset}` : weekOffset}`}
+                  </div>
+                  <div className="text-base font-bold text-slate-900">
+                    {weekDates[0].formatted} – {weekDates[6].formatted}2026
+                  </div>
+                </div>
+                <button
+                  onClick={() => setWeekOffset((w) => w + 1)}
+                  className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+                  title="Nächste Woche"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                {weekOffset !== 0 && (
+                  <button
+                    onClick={() => setWeekOffset(0)}
+                    className="text-xs font-medium text-emerald-700 hover:underline px-2 cursor-pointer"
+                  >
+                    Heute
+                  </button>
+                )}
+              </div>
+
+              {/* Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-400 uppercase mr-1 flex items-center gap-1">
+                  <SlidersHorizontal className="w-3.5 h-3.5" /> Filter:
+                </span>
+                {[
+                  { id: 'all', label: 'Alle Slots' },
+                  { id: 'golfbude', label: 'Nur Golfbude (35 €)' },
+                  { id: 'christoph', label: 'Training Christoph (85 €)' },
+                  { id: 'group', label: 'Gruppentermine' }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setSlotFilter(tab.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer ${
+                      slotFilter === tab.id
+                        ? 'bg-emerald-800 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Legende */}
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 px-1">
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm bg-emerald-100 border border-emerald-400 inline-block"></span>
+                <span>Golfbude frei (35 €)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm bg-sky-100 border border-sky-400 inline-block"></span>
+                <span>Christoph + Golfbude frei (85 €)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm bg-amber-100 border border-amber-400 inline-block"></span>
+                <span>Gruppentermin / Workshop</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm bg-emerald-700 inline-block"></span>
+                <span>Deine Buchung (Nuki aktiv)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm bg-slate-200 inline-block"></span>
+                <span>Belegt</span>
+              </div>
+            </div>
+
+            {/* WOCHENKALENDER GRID */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <div className="min-w-[900px]">
+                  {/* Kalender Header: Tage */}
+                  <div className="grid grid-cols-8 border-b border-slate-200 bg-slate-100/80">
+                    <div className="p-3 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-center border-r border-slate-200">
+                      Uhrzeit
+                    </div>
+                    {weekDates.map((d, idx) => (
+                      <div
+                        key={d.isoDate}
+                        className={`p-3 text-center border-r last:border-r-0 border-slate-200 ${
+                          idx >= 5 ? 'bg-slate-100' : ''
+                        }`}
+                      >
+                        <div className="text-xs font-bold uppercase text-emerald-800">
+                          {d.dayName}
+                        </div>
+                        <div className="text-sm font-bold text-slate-800">{d.formatted}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Kalender Zeilen: Stunden */}
+                  {HOURS.map((hour) => (
+                    <div
+                      key={hour}
+                      className="grid grid-cols-8 border-b last:border-b-0 border-slate-100"
+                    >
+                      {/* Zeitspalte */}
+                      <div className="p-2.5 text-xs font-semibold text-slate-500 flex items-center justify-center bg-slate-50/70 border-r border-slate-200">
+                        {String(hour).padStart(2, '0')}:00
+                      </div>
+
+                      {/* Tageszellen */}
+                      {weekDates.map((dateObj) => {
+                        const info = getSlotStatus(dateObj.isoDate, hour);
+
+                        // Filterlogik anwenden
+                        const showAsFilteredOut =
+                          (slotFilter === 'golfbude' && !info.golfbudeFree && info.status !== 'own_booking') ||
+                          (slotFilter === 'christoph' && !info.christophFree && info.status !== 'own_booking') ||
+                          (slotFilter === 'group' && info.status !== 'group');
+
+                        if (showAsFilteredOut) {
+                          return (
+                            <div
+                              key={dateObj.isoDate}
+                              className="p-1.5 border-r last:border-r-0 border-slate-100 bg-slate-50/40 min-h-[64px]"
+                            >
+                              <div className="w-full h-full rounded-lg bg-slate-100/50"></div>
+                            </div>
+                          );
+                        }
+
+                        // 1. EIGENE BUCHUNG
+                        if (info.status === 'own_booking') {
+                          return (
+                            <div
+                              key={dateObj.isoDate}
+                              className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                            >
+                              <button
+                                onClick={() => setActiveTab('bookings')}
+                                className="w-full h-full rounded-lg bg-emerald-800 text-white p-2 text-left shadow-sm hover:bg-emerald-700 transition flex flex-col justify-between cursor-pointer"
+                              >
+                                <div className="text-[11px] font-bold leading-tight line-clamp-1">
+                                  {info.booking.type === 'christoph'
+                                    ? 'Dein Training'
+                                    : 'Deine Golfbude'}
+                                </div>
+                                <div className="flex items-center gap-1 text-[10px] text-emerald-200 font-mono">
+                                  <KeyRound className="w-3 h-3" />
+                                  {info.booking.nukiPin}
+                                </div>
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        // 2. GRUPPENTERMIN
+                        if (info.status === 'group') {
+                          const ev = info.groupEvent;
+                          const freeSpots = ev.maxSpots - ev.enrolledUserIds.length;
+                          if (!info.isStartHour) {
+                            // Folge-Stunde eines mehrstündigen Kurses
+                            return (
+                              <div
+                                key={dateObj.isoDate}
+                                className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                              >
+                                <div className="w-full h-full rounded-lg bg-amber-50 border border-dashed border-amber-300 flex items-center justify-center text-[10px] text-amber-700 font-medium">
+                                  ↑ {ev.title} (läuft)
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div
+                              key={dateObj.isoDate}
+                              className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                            >
+                              <button
+                                onClick={() => openGroupBookingModal(ev)}
+                                className={`w-full h-full rounded-lg p-2 text-left border transition flex flex-col justify-between cursor-pointer ${
+                                  info.isUserEnrolled
+                                    ? 'bg-emerald-700 text-white border-emerald-600'
+                                    : info.isFull
+                                    ? 'bg-slate-200 text-slate-500 border-slate-300 cursor-not-allowed'
+                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300 shadow-xs'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 flex items-center gap-0.5">
+                                    <Users className="w-3 h-3" /> Gruppe
+                                  </span>
+                                  <span className="text-[10px] font-bold">
+                                    {info.isUserEnrolled
+                                      ? 'Gebucht'
+                                      : `${freeSpots}/${ev.maxSpots} frei`}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] font-bold leading-tight line-clamp-1">
+                                  {ev.title}
+                                </div>
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        // 3. KOMPLETT BELEGT
+                        if (info.status === 'booked') {
+                          return (
+                            <div
+                              key={dateObj.isoDate}
+                              className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                            >
+                              <div className="w-full h-full rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-[11px] text-slate-400 font-medium select-none">
+                                Belegt
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        // 4. VERFÜGBAR (Golfbude und/oder Christoph)
+                        return (
+                          <div
+                            key={dateObj.isoDate}
+                            className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                          >
+                            <button
+                              onClick={() => openSlotBookingModal(dateObj, hour, info)}
+                              className={`w-full h-full rounded-lg p-1.5 border text-left transition flex flex-col justify-between cursor-pointer group ${
+                                info.christophFree
+                                  ? 'bg-gradient-to-br from-emerald-50 to-sky-50 hover:from-emerald-100 hover:to-sky-100 border-emerald-300'
+                                  : 'bg-emerald-50/80 hover:bg-emerald-100 border-emerald-200'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-emerald-800">
+                                  Golfbude
+                                </span>
+                                <span className="text-[10px] font-semibold text-emerald-700">
+                                  35€
+                                </span>
+                              </div>
+
+                              {info.christophFree ? (
+                                <div className="flex items-center justify-between bg-sky-600/10 text-sky-900 rounded px-1 py-0.5 mt-1">
+                                  <span className="text-[10px] font-bold flex items-center gap-0.5">
+                                    <User className="w-2.5 h-2.5" /> +Christoph
+                                  </span>
+                                  <span className="text-[10px] font-bold">85€</span>
+                                </div>
+                              ) : (
+                                <div className="text-[9px] text-slate-400 mt-1">
+                                  Nur Simulator
+                                </div>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Aktuelle Gruppentermine Übersicht darunter */}
+            <div className="pt-2">
+              <h3 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <Users className="w-5 h-5 text-amber-600" />
+                Kommende Gruppentermine & Workshops
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {groupEvents.map((ev) => {
+                  const isEnrolled = ev.enrolledUserIds.includes(user.id);
+                  const spotsLeft = ev.maxSpots - ev.enrolledUserIds.length;
+                  return (
+                    <div
+                      key={ev.id}
+                      className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            {ev.dateFormatted} • {ev.hour}:00 Uhr
+                          </span>
+                          <span className="text-sm font-bold text-emerald-800">
+                            {ev.price.toFixed(2)} €
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-slate-900 text-base">{ev.title}</h4>
+                        <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                          {ev.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div className="text-xs font-medium text-slate-600">
+                          Trainer: <span className="font-semibold">{ev.instructor}</span> •{' '}
+                          <span
+                            className={
+                              spotsLeft <= 2 ? 'text-amber-600 font-bold' : 'text-emerald-700'
+                            }
+                          >
+                            {spotsLeft} von {ev.maxSpots} Plätzen frei
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => openGroupBookingModal(ev)}
+                          disabled={isEnrolled || spotsLeft === 0}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                            isEnrolled
+                              ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                              : spotsLeft === 0
+                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                              : 'bg-emerald-800 hover:bg-emerald-700 text-white'
+                          }`}
+                        >
+                          {isEnrolled ? 'Angemeldet ✓' : spotsLeft === 0 ? 'Ausgebucht' : 'Platz buchen'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =================================================================== */}
+        {/* TAB 2: MEINE BUCHUNGEN & NUKI SMART ACCESS                          */}
+        {/* =================================================================== */}
+        {activeTab === 'bookings' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  Meine gebuchten Stunden & Nuki Zugang
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Dein persönlicher Nuki Keypad-Code wird jeweils 15 Minuten vor Terminbeginn
+                  automatisch freigeschaltet.
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveTab('calendar')}
+                className="bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 self-start cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Neuen Termin buchen
+              </button>
+            </div>
+
+            {myBookings.length === 0 ? (
+              <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
+                <CalendarIcon className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <h3 className="text-lg font-bold text-slate-800">Keine aktiven Buchungen</h3>
+                <p className="text-sm text-slate-500 mt-1 mb-5">
+                  Du hast aktuell keine bevorstehenden Stunden oder Simulator-Slots gebucht.
+                </p>
+                <button
+                  onClick={() => setActiveTab('calendar')}
+                  className="bg-emerald-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-emerald-700 transition cursor-pointer"
+                >
+                  Jetzt freie Slots ansehen
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                {myBookings.map((booking) => {
+                  const startHourStr = `${String(booking.hour).padStart(2, '0')}:00`;
+                  const endHourStr = `${String(booking.hour + (booking.duration || 1)).padStart(
+                    2,
+                    '0'
+                  )}:00`;
+                  const validFrom = `${String(booking.hour - 1).padStart(2, '0')}:45`;
+                  const validUntil = `${String(booking.hour + (booking.duration || 1)).padStart(
+                    2,
+                    '0'
+                  )}:15`;
+
+                  return (
+                    <div
+                      key={booking.id}
+                      className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between"
+                    >
+                      <div className="p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <span
+                              className={`inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2 ${
+                                booking.type === 'christoph'
+                                  ? 'bg-sky-100 text-sky-800'
+                                  : booking.type === 'group'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {booking.type === 'christoph'
+                                ? 'Einzeltraining + Golfbude'
+                                : booking.type === 'group'
+                                ? 'Gruppentermin'
+                                : 'Golfbude Simulator'}
+                            </span>
+                            <h3 className="text-lg font-bold text-slate-900">{booking.title}</h3>
+                            <div className="flex items-center gap-4 text-sm text-slate-600 mt-1.5">
+                              <span className="flex items-center gap-1.5 font-medium">
+                                <CalendarIcon className="w-4 h-4 text-emerald-700" />
+                                {booking.dateFormatted}
+                              </span>
+                              <span className="flex items-center gap-1.5 font-medium">
+                                <Clock className="w-4 h-4 text-emerald-700" />
+                                {startHourStr} – {endHourStr} Uhr
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-xs text-slate-400">Bezahlt</div>
+                            <div className="text-base font-bold text-slate-800">
+                              {booking.price.toFixed(2)} €
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* NUKI SMART LOCK BOX */}
+                        <div className="mt-5 bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between border border-slate-700">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                              <KeyRound className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <div className="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">
+                                Nuki Smart Lock Türcode
+                              </div>
+                              <div className="text-xs text-slate-300">
+                                Gültig: {validFrom} bis {validUntil} Uhr
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xl font-bold tracking-widest bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-600 text-emerald-300">
+                              {booking.nukiPin}
+                            </span>
+                            <button
+                              onClick={() => copyToClipboard(booking.nukiPin, booking.id)}
+                              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
+                              title="Code kopieren"
+                            >
+                              {copiedPinId === booking.id ? (
+                                <Check className="w-4 h-4 text-emerald-400" />
+                              ) : (
+                                <Copy className="w-4 h-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* ACTIONS FOOTER */}
+                      <div className="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-3">
+                        <span className="text-[11px] text-slate-500">
+                          Kostenlose Stornierung bis 24h vorher
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {booking.type !== 'group' && (
+                            <button
+                              onClick={() => handleOpenReschedule(booking)}
+                              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              Umbuchen
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleCancelBooking(booking)}
+                            className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Stornieren
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* TRANSAKTIONS- & RECHNUNGS-HISTORIE */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden mt-8">
+              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Guthaben-Verlauf & Rechnungen
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Alle Aufladungen, Buchungen und automatisch erstellten Belege
+                  </p>
+                </div>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {transactions.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className="px-5 py-3.5 flex items-center justify-between text-sm hover:bg-slate-50"
+                  >
+                    <div>
+                      <div className="font-semibold text-slate-800">{tx.text}</div>
+                      <div className="text-xs text-slate-400">
+                        {tx.date} • Beleg: {tx.invoice}
+                      </div>
+                    </div>
+                    <div
+                      className={`font-bold ${
+                        tx.amount > 0
+                          ? 'text-emerald-700'
+                          : tx.amount < 0
+                          ? 'text-slate-700'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {tx.amount > 0
+                        ? `+${tx.amount.toFixed(2)} €`
+                        : tx.amount < 0
+                        ? `${tx.amount.toFixed(2)} €`
+                        : 'Direktzahlung'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =================================================================== */}
+        {/* TAB 3: SHOP (GUTHABEN, PAKETE & GUTSCHEINE)                         */}
+        {/* =================================================================== */}
+        {activeTab === 'shop' && (
+          <div className="space-y-8">
+            {/* 1. GUTHABEN AUFLADEN */}
+            <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-emerald-700" />
+                    Spiel- & Trainingsguthaben aufladen
+                  </h2>
+                  <p className="text-sm text-slate-500">
+                    Sichere dir Bonus-Guthaben bei höheren Aufladungen. Automatische
+                    Rechnungsstellung per E-Mail.
+                  </p>
+                </div>
+                <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-right">
+                  <span className="text-xs text-emerald-700 block">Aktueller Stand</span>
+                  <span className="text-lg font-bold text-emerald-900">
+                    {user.balance.toFixed(2)} €
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { pay: 50, get: 50, bonus: null, label: '50 € Guthaben Aufladung' },
+                  { pay: 100, get: 105, bonus: '+5 € Bonus', label: '100 € + 5 € Bonus' },
+                  {
+                    pay: 200,
+                    get: 220,
+                    bonus: '+20 € Bonus (Beliebt)',
+                    featured: true,
+                    label: '200 € + 20 € Bonus'
+                  },
+                  { pay: 500, get: 575, bonus: '+75 € VIP Bonus', label: '500 € + 75 € VIP Bonus' }
+                ].map((tier) => (
+                  <div
+                    key={tier.pay}
+                    className={`rounded-2xl p-5 border flex flex-col justify-between transition ${
+                      tier.featured
+                        ? 'border-emerald-600 bg-emerald-50/40 shadow-md relative'
+                        : 'border-slate-200 bg-white hover:border-emerald-300'
+                    }`}
+                  >
+                    {tier.featured && (
+                      <span className="absolute -top-3 right-4 bg-emerald-700 text-white text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full">
+                        Top-Deal
+                      </span>
+                    )}
+                    <div>
+                      <div className="text-2xl font-extrabold text-slate-900">
+                        {tier.get.toFixed(0)} €
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        Guthabenwert ({tier.pay} € zahlen)
+                      </div>
+                      {tier.bonus ? (
+                        <span className="inline-block mt-2 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                          {tier.bonus}
+                        </span>
+                      ) : (
+                        <span className="inline-block mt-2 text-xs text-slate-400">
+                          Standard-Tarif
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => handleTopUpBalance(tier.pay, tier.get, tier.label)}
+                      className="mt-5 w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
+                    >
+                      Jetzt aufladen ({tier.pay} €)
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 2. PAKETE & KURSE */}
+            <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+              <div className="mb-5">
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-emerald-700" />
+                  Trainingspakete, Kurse & Flatrates
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Strukturierte Kurse und Vorteilspakete für deinen Winter-Fortschritt.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {[
+                  {
+                    title: '5er Karte Einzeltraining Christoph',
+                    price: 395,
+                    creditBonus: 425,
+                    badge: '30 € Ersparnis',
+                    desc: '5x 60 Min. Personal Coaching inkl. TrackMan Daten & Golfbude Nutzung. Wird direkt als Guthaben hinterlegt.'
+                  },
+                  {
+                    title: 'Winter-Flatrate Golfbude (Monat)',
+                    price: 199,
+                    creditBonus: 0,
+                    badge: 'Flatrate',
+                    desc: 'Unbegrenzt freie Simulator-Slots in den Nebenzeiten (Mo–Fr 09:00–16:00 Uhr) für 30 Tage.'
+                  },
+                  {
+                    title: 'Platzreife Intensiv-Wochenende',
+                    price: 290,
+                    creditBonus: 0,
+                    badge: 'Kurs',
+                    desc: 'Kompaktkurs in Kleingruppe (max. 4 Personen) inkl. Regelkunde, Simulator-Training & Prüfungsabnahme.'
+                  }
+                ].map((pkg) => (
+                  <div
+                    key={pkg.title}
+                    className="border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-400 transition"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+                          {pkg.badge}
+                        </span>
+                        <span className="text-lg font-extrabold text-emerald-800">
+                          {pkg.price} €
+                        </span>
+                      </div>
+                      <h3 className="font-bold text-slate-900 text-base">{pkg.title}</h3>
+                      <p className="text-xs text-slate-500 mt-2 leading-relaxed">{pkg.desc}</p>
+                    </div>
+
+                    <button
+                      onClick={() => handleBuyPackage(pkg.title, pkg.price, pkg.creditBonus)}
+                      className="mt-5 w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
+                    >
+                      Paket kaufen & Rechnung erstellen
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 3. GUTSCHEINE KAUFEN */}
+            <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <Gift className="w-5 h-5 text-emerald-700" />
+                    Gutscheine für Golfbude & Trainerstunden
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-1 mb-5">
+                    Verschenke Golfzeit oder lade einen Gutschein für dich selbst auf. Der
+                    generierte Code kann sofort im Buchungsfenster eingelöst werden.
+                  </p>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-500 mb-2">
+                        1. Gültigkeitsbereich wählen
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { id: 'all', label: 'Universal (Beides)' },
+                          { id: 'golfbude', label: 'Nur Golfbude' },
+                          { id: 'christoph', label: 'Nur Trainer' }
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            onClick={() => setCustomVoucherScope(opt.id)}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                              customVoucherScope === opt.id
+                                ? 'bg-emerald-800 text-white border-emerald-800'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-500 mb-2">
+                        2. Gutscheinwert wählen
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {[25, 35, 50, 85, 100].map((val) => (
+                          <button
+                            key={val}
+                            onClick={() => setCustomVoucherAmount(val)}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
+                              customVoucherAmount === val
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-600'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {val} €
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={handleBuyVoucher}
+                      className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Gift className="w-4 h-4" />
+                      Gutschein kaufen ({customVoucherAmount} €) & Code generieren
+                    </button>
+                  </div>
+                </div>
+
+                {/* Aktive Gutscheine Liste */}
+                <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                  <h3 className="text-sm font-bold text-slate-800 mb-3">
+                    Deine verfügbaren Gutschein-Codes (zum Testen im Buchungs-Modal):
+                  </h3>
+                  <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                    {vouchers.map((v) => (
+                      <div
+                        key={v.code}
+                        className={`p-3 rounded-xl border flex items-center justify-between ${
+                          v.used
+                            ? 'bg-slate-100 border-slate-200 opacity-60'
+                            : 'bg-white border-emerald-200 shadow-2xs'
+                        }`}
+                      >
+                        <div>
+                          <div className="font-mono font-bold text-sm text-emerald-900">
+                            {v.code}
+                          </div>
+                          <div className="text-xs text-slate-500">{v.label}</div>
+                        </div>
+                        {v.used ? (
+                          <span className="text-xs font-semibold text-slate-400">Eingelöst</span>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              copyToClipboard(v.code, v.code);
+                              showToast(`Code ${v.code} kopiert!`);
+                            }}
+                            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1.5 rounded-lg cursor-pointer"
+                          >
+                            {copiedPinId === v.code ? 'Kopiert!' : 'Code kopieren'}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* =================================================================== */}
+        {/* TAB 4: ADMIN-VORSCHAU (2 HAUPTKALENDER & GUTHABEN ADMIN)            */}
+        {/* =================================================================== */}
+        {activeTab === 'admin' && (
+          <div className="space-y-6">
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+              <Database className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-amber-950">
+                <span className="font-bold">Backend-Architektur Vorschau (NocoDB Simulation):</span>{' '}
+                Hier siehst du, wie die beiden Hauptkalender (<strong>Ressource: Golfbude</strong>{' '}
+                und <strong>Ressource: Christoph</strong>) im Hintergrund synchronisiert werden.
+                Wird ein Training bei Christoph gebucht, blockiert das System automatisch beide
+                Tabellen.
+              </div>
+            </div>
+
+            {/* KUNDENGUTHABEN MANUELL BEARBEITEN */}
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Kundenguthaben verwalten (NocoDB Tabelle: <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">Users</code>)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Kunde: <strong>{user.name}</strong> ({user.membership}) • Aktuelles Guthaben:{' '}
+                  <strong className="text-emerald-700">{user.balance.toFixed(2)} €</strong>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="number"
+                  value={adminUserAdjustAmount}
+                  onChange={(e) => setAdminUserAdjustAmount(Number(e.target.value))}
+                  className="w-24 px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold text-slate-800"
+                />
+                <button
+                  onClick={() => {
+                    setUser((prev) => ({
+                      ...prev,
+                      balance: Math.max(0, prev.balance + adminUserAdjustAmount)
+                    }));
+                    showToast(`Admin: ${adminUserAdjustAmount} € aufgebucht.`);
+                  }}
+                  className="bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                >
+                  + Guthaben aufbuchen
+                </button>
+                <button
+                  onClick={() => {
+                    setUser((prev) => ({
+                      ...prev,
+                      balance: Math.max(0, prev.balance - adminUserAdjustAmount)
+                    }));
+                    showToast(`Admin: ${adminUserAdjustAmount} € abgezogen.`, 'info');
+                  }}
+                  className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                >
+                  - Abziehen
+                </button>
+              </div>
+            </div>
+
+            {/* DIE 2 HAUPTKALENDER NEBENEINANDER (HEUTE / AUSGEWÄHLTER TAG) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* KALENDER 1: RESSOURCE GOLFBUDE */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="bg-emerald-900 text-white px-5 py-3.5 flex items-center justify-between">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                      Hauptkalender 1
+                    </div>
+                    <h4 className="font-bold text-base">Ressource: Golfbude (Simulator)</h4>
+                  </div>
+                  <span className="text-xs bg-emerald-800 px-2.5 py-1 rounded-lg">
+                    Nuki Smart Lock verbunden
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+                  {HOURS.map((h) => {
+                    const todayIso = weekDates[2].isoDate; // Beispieltag Mittwoch
+                    const dayBookings = bookings.filter(
+                      (b) =>
+                        b.date === todayIso &&
+                        b.hour === h &&
+                        b.resourcesBlocked.includes('golfbude')
+                    );
+                    const grp = groupEvents.find(
+                      (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
+                    );
+
+                    return (
+                      <div key={h} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                        <span className="font-mono font-bold text-slate-500 w-16">
+                          {String(h).padStart(2, '0')}:00
+                        </span>
+                        {grp ? (
+                          <span className="flex-1 bg-amber-100 text-amber-900 font-semibold px-3 py-1 rounded-lg">
+                            Blockiert durch Gruppe: {grp.title}
+                          </span>
+                        ) : dayBookings.length > 0 ? (
+                          <span className="flex-1 bg-emerald-100 text-emerald-900 font-semibold px-3 py-1 rounded-lg flex justify-between">
+                            <span>
+                              Belegt: {dayBookings[0].userName} ({dayBookings[0].type})
+                            </span>
+                            <span className="font-mono">PIN: {dayBookings[0].nukiPin}</span>
+                          </span>
+                        ) : (
+                          <span className="flex-1 text-slate-400 px-3 py-1">Frei</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="bg-slate-50 px-5 py-2 text-[11px] text-slate-500 border-t border-slate-200">
+                  Vorschau für {weekDates[2].dayName}, {weekDates[2].formatted}
+                </div>
+              </div>
+
+              {/* KALENDER 2: RESSOURCE CHRISTOPH */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="bg-sky-900 text-white px-5 py-3.5 flex items-center justify-between">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">
+                      Hauptkalender 2
+                    </div>
+                    <h4 className="font-bold text-base">Ressource: Christoph (Trainer)</h4>
+                  </div>
+                  <span className="text-xs bg-sky-800 px-2.5 py-1 rounded-lg">
+                    Koppelt Golfbude bei Training
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+                  {HOURS.map((h) => {
+                    const todayIso = weekDates[2].isoDate; // Beispieltag Mittwoch
+                    const dayBookings = bookings.filter(
+                      (b) =>
+                        b.date === todayIso &&
+                        b.hour === h &&
+                        b.resourcesBlocked.includes('christoph')
+                    );
+                    const grp = groupEvents.find(
+                      (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
+                    );
+
+                    return (
+                      <div key={h} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                        <span className="font-mono font-bold text-slate-500 w-16">
+                          {String(h).padStart(2, '0')}:00
+                        </span>
+                        {grp ? (
+                          <span className="flex-1 bg-amber-100 text-amber-900 font-semibold px-3 py-1 rounded-lg">
+                            Gruppentraining: {grp.title}
+                          </span>
+                        ) : dayBookings.length > 0 ? (
+                          <span className="flex-1 bg-sky-100 text-sky-900 font-semibold px-3 py-1 rounded-lg">
+                            Einzelstunde: {dayBookings[0].userName} (inkl. Golfbude)
+                          </span>
+                        ) : (
+                          <span className="flex-1 text-slate-400 px-3 py-1">Verfügbar</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="bg-slate-50 px-5 py-2 text-[11px] text-slate-500 border-t border-slate-200">
+                  Vorschau für {weekDates[2].dayName}, {weekDates[2].formatted}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ===================================================================== */}
+      {/* MODAL: NEUE BUCHUNG (EINZELSLOT ODER GRUPPENTERMIN)                   */}
+      {/* ===================================================================== */}
+      {bookingModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            {/* Modal Header */}
+            <div className="bg-emerald-950 text-white px-6 py-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-lg">
+                  {bookingModal.mode === 'group'
+                    ? 'Gruppentermin buchen'
+                    : 'Zeitslot verbindlich buchen'}
+                </h3>
+                <p className="text-xs text-emerald-300">
+                  {bookingModal.mode === 'group'
+                    ? `${bookingModal.groupEvent.dateFormatted} • ${bookingModal.groupEvent.hour}:00 Uhr`
+                    : `${bookingModal.dateObj.dayName}, ${bookingModal.dateObj.formatted} • ${String(
+                        bookingModal.hour
+                      ).padStart(2, '0')}:00 – ${String(bookingModal.hour + 1).padStart(
+                        2,
+                        '0'
+                      )}:00 Uhr`}
+                </p>
+              </div>
+              <button
+                onClick={() => setBookingModal(null)}
+                className="text-emerald-300 hover:text-white p-1 cursor-pointer"
+              >
+                <XCircle className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-5">
+              {bookingModal.mode === 'slot' ? (
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-2">
+                    Buchungsart wählen
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Option 1: Nur Golfbude */}
+                    <button
+                      disabled={!bookingModal.slotInfo.golfbudeFree}
+                      onClick={() => {
+                        setSelectedBookingType('golfbude');
+                        setAppliedVoucher(null);
+                      }}
+                      className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                        selectedBookingType === 'golfbude'
+                          ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20'
+                          : 'border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-sm text-slate-900">
+                        <span>Golfbude Simulator</span>
+                        <span className="text-emerald-700">35,00 €</span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        60 Min. TrackMan Simulator inkl. Nuki Türzugang
+                      </p>
+                    </button>
+
+                    {/* Option 2: Training mit Christoph */}
+                    <button
+                      disabled={!bookingModal.slotInfo.christophFree}
+                      onClick={() => {
+                        setSelectedBookingType('christoph');
+                        setAppliedVoucher(null);
+                      }}
+                      className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                        !bookingModal.slotInfo.christophFree
+                          ? 'opacity-50 cursor-not-allowed bg-slate-100 border-slate-200'
+                          : selectedBookingType === 'christoph'
+                          ? 'border-sky-600 bg-sky-50 ring-2 ring-sky-600/20'
+                          : 'border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-sm text-slate-900">
+                        <span>Training Christoph</span>
+                        <span className="text-sky-700">85,00 €</span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {bookingModal.slotInfo.christophFree
+                          ? '60 Min. Einzeltraining inkl. Golfbude'
+                          : 'Christoph in diesem Slot nicht frei'}
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                  <div className="font-bold text-slate-900">{bookingModal.groupEvent.title}</div>
+                  <p className="text-xs text-slate-600 mt-1">
+                    {bookingModal.groupEvent.description}
+                  </p>
+                  <div className="text-xs font-semibold text-amber-900 mt-2">
+                    Dauer: {bookingModal.groupEvent.duration} Stunden • Trainer:{' '}
+                    {bookingModal.groupEvent.instructor}
+                  </div>
+                </div>
+              )}
+
+              {/* Gutschein-Code Eingabe */}
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
+                  Gutschein-Code einlösen (optional)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="z.B. GOLF20, BUDE15 oder PRO25"
+                    value={voucherInput}
+                    onChange={(e) => setVoucherInput(e.target.value)}
+                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono focus:ring-2 focus:ring-emerald-600 outline-none"
+                  />
+                  <button
+                    onClick={handleApplyVoucher}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+                  >
+                    Anwenden
+                  </button>
+                </div>
+                {voucherError && <p className="text-xs text-red-600 mt-1">{voucherError}</p>}
+                {appliedVoucher && (
+                  <p className="text-xs text-emerald-700 font-semibold mt-1 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Gutschein "{appliedVoucher.code}" aktiv (-{appliedVoucher.value.toFixed(2)} €)
+                  </p>
+                )}
+              </div>
+
+              {/* Guthaben Zusammenfassung */}
+              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
+                <div className="flex justify-between text-slate-600">
+                  <span>Aktuelles Guthaben:</span>
+                  <span className="font-semibold">{user.balance.toFixed(2)} €</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Preis für diese Buchung:</span>
+                  <span className="font-bold text-slate-900">
+                    -{calculateFinalPrice().toFixed(2)} €
+                  </span>
+                </div>
+                <div className="border-t border-slate-200 pt-2 flex justify-between font-bold">
+                  <span>Verbleibendes Guthaben:</span>
+                  <span
+                    className={
+                      user.balance - calculateFinalPrice() < 0
+                        ? 'text-red-600'
+                        : 'text-emerald-700'
+                    }
+                  >
+                    {(user.balance - calculateFinalPrice()).toFixed(2)} €
+                  </span>
+                </div>
+              </div>
+
+              {/* Nuki Hinweis */}
+              <div className="flex items-center gap-2.5 text-xs text-slate-500 bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
+                <KeyRound className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>
+                  Nach Buchung wird automatisch ein 6-stelliger <strong>Nuki Smart Lock PIN</strong>{' '}
+                  für den Zutritt zur Golfbude generiert.
+                </span>
+              </div>
+
+              {/* Confirm Button */}
+              {user.balance < calculateFinalPrice() ? (
+                <button
+                  onClick={() => {
+                    setBookingModal(null);
+                    setActiveTab('shop');
+                  }}
+                  className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  Guthaben nicht ausreichend – Jetzt aufladen
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  onClick={handleConfirmBooking}
+                  className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                  Jetzt verbindlich mit Guthaben buchen ({calculateFinalPrice().toFixed(2)} €)
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* MODAL: BUCHUNG UMBUCHEN                                               */}
+      {/* ===================================================================== */}
+      {rescheduleModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-base">Termin umbuchen</h3>
+                <p className="text-xs text-slate-300">{rescheduleModal.title}</p>
+              </div>
+              <button
+                onClick={() => setRescheduleModal(null)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
+                  Neuen Tag wählen (aktuelle Ansicht)
+                </label>
+                <select
+                  value={rescheduleDayIdx}
+                  onChange={(e) => setRescheduleDayIdx(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                >
+                  {weekDates.map((d, idx) => (
+                    <option key={d.isoDate} value={idx}>
+                      {d.dayName}, {d.formatted}2026
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
+                  Neue Uhrzeit wählen
+                </label>
+                <select
+                  value={rescheduleHour}
+                  onChange={(e) => setRescheduleHour(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                >
+                  {HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, '0')}:00 – {String(h + 1).padStart(2, '0')}:00 Uhr
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                Hinweis: Beim Umbuchen wird dein alter Nuki-PIN deaktiviert und ein neuer
+                Türcode für das neue Zeitfenster erzeugt.
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={() => setRescheduleModal(null)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  onClick={handleConfirmReschedule}
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Umbuchung speichern
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
