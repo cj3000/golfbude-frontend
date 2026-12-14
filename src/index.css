@@ -2,58 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  body {
-    @apply bg-slate-950 text-slate-100;
-  }
+html,
+body {
+  background-color: #020617;
+  color: #f1f5f9;
+}
 
-  .bg-white,
-  .bg-white\/95 {
-    @apply !bg-slate-900;
-  }
+.bg-white,
+.bg-white\/95 {
+  background-color: #0f172a !important;
+}
 
-  .bg-slate-50,
-  .bg-slate-50\/50 {
-    @apply !bg-slate-950;
-  }
+.bg-slate-50,
+.bg-slate-50\/50 {
+  background-color: #020617 !important;
+}
 
-  .bg-slate-100 {
-    @apply !bg-slate-800;
-  }
+.bg-slate-100 {
+  background-color: #1e293b !important;
+}
 
-  .border-slate-100,
-  .border-slate-200,
-  .border-slate-300 {
-    @apply !border-slate-800;
-  }
+.border-slate-100,
+.border-slate-200,
+.border-slate-300 {
+  border-color: #1e293b !important;
+}
 
-  .text-slate-900,
-  .text-slate-800 {
-    @apply !text-slate-100;
-  }
+.text-slate-900,
+.text-slate-800 {
+  color: #f1f5f9 !important;
+}
 
-  .text-slate-700,
-  .text-slate-600 {
-    @apply !text-slate-300;
-  }
+.text-slate-700,
+.text-slate-600 {
+  color: #cbd5e1 !important;
+}
 
-  .text-slate-500,
-  .text-slate-400 {
-    @apply !text-slate-400;
-  }
+.text-slate-500,
+.text-slate-400 {
+  color: #94a3b8 !important;
+}
 
-  .bg-emerald-50,
-  .bg-emerald-50\/50,
-  .bg-emerald-50\/70 {
-    @apply !bg-emerald-950/50 !border-emerald-800/70 !text-emerald-200;
-  }
+.bg-emerald-50,
+.bg-emerald-50\/50,
+.bg-emerald-50\/70 {
+  background-color: rgba(6, 78, 59, 0.5) !important;
+  border-color: rgba(6, 95, 70, 0.7) !important;
+  color: #a7f3d0 !important;
+}
 
-  .bg-amber-50 {
-    @apply !bg-amber-950/50 !border-amber-800/70 !text-amber-200;
-  }
+.bg-amber-50 {
+  background-color: rgba(69, 26, 3, 0.5) !important;
+  border-color: rgba(146, 64, 14, 0.7) !important;
+  color: #fde68a !important;
+}
 
-  input,
-  select {
-    @apply !bg-slate-800 !text-slate-100 !border-slate-700;
-  }
+input,
+select {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
 }
