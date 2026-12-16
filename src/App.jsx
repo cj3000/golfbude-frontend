@@ -78,7 +78,6 @@ const PRICES = {
   christoph: 85, // Beinhaltet Christoph + Golfbude
 };
 
-// Hilfsfunktion zur Datumsformatierung
 const getWeekDates = (weekOffset = 0) => {
   const now = new Date();
   const currentDay = now.getDay(); // 0 = So, 1 = Mo
@@ -100,22 +99,31 @@ const getWeekDates = (weekOffset = 0) => {
   });
 };
 
-// Zufälligen 6-stelligen Nuki PIN generieren
 const generateNukiPin = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
 export default function App() {
-  // --- AUTH & USER STATE (ECHTES N8N LOGIN + JWT) ---
+  // --- AUTH & USER STATE ---
   const initialSession = useMemo(() => loadStoredSession(), []);
   const [token, setToken] = useState(initialSession?.token || '');
   const [isLoggedIn, setIsLoggedIn] = useState(Boolean(initialSession?.token && initialSession?.user));
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [activeTab, setActiveTab] = useState('calendar'); // 'calendar' | 'bookings' | 'shop' | 'admin'
 
+  // Login State
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  // Register State
+  const [registerName, setRegisterName] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
+  const [registerError, setRegisterError] = useState('');
+  const [registerSuccess, setRegisterSuccess] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const [user, setUser] = useState(() =>
     initialSession?.user
@@ -141,12 +149,10 @@ export default function App() {
 
   // --- CALENDAR & BOOKING STATE ---
   const [weekOffset, setWeekOffset] = useState(0);
-  const [slotFilter, setSlotFilter] = useState('all'); // 'all' | 'golfbude' | 'christoph' | 'group'
+  const [slotFilter, setSlotFilter] = useState('all');
 
-  // Simulierte Basis-Belegungen und Gruppentermine (NocoDB Simulation)
   const weekDates = useMemo(() => getWeekDates(weekOffset), [weekOffset]);
 
-  // Initiale Buchungen (blockieren Ressourcen)
   const [bookings, setBookings] = useState(() => {
     const initialWeek = getWeekDates(0);
     return [
@@ -154,7 +160,7 @@ export default function App() {
         id: 'bk_001',
         userId: 'usr_101',
         userName: 'Max Mustermann',
-        type: 'christoph', // 'golfbude' | 'christoph' | 'group'
+        type: 'christoph',
         title: 'Einzeltraining mit Christoph (inkl. Golfbude)',
         date: initialWeek[2].isoDate,
         dateFormatted: `${initialWeek[2].dayName}, ${initialWeek[2].formatted}`,
@@ -196,7 +202,7 @@ export default function App() {
         id: 'bk_004',
         userId: 'usr_777',
         userName: 'Extern / Turniervorbereitung',
-        type: 'christoph_only', // Christoph ist auswärts, Golfbude wäre theoretisch frei
+        type: 'christoph_only',
         title: 'Christoph Auswärtstermin',
         date: initialWeek[3].isoDate,
         dateFormatted: `${initialWeek[3].dayName}, ${initialWeek[3].formatted}`,
@@ -209,7 +215,6 @@ export default function App() {
     ];
   });
 
-  // Gruppentermine & Workshops
   const [groupEvents, setGroupEvents] = useState(() => {
     const initialWeek = getWeekDates(0);
     return [
@@ -220,7 +225,7 @@ export default function App() {
         date: initialWeek[2].isoDate,
         dateFormatted: `${initialWeek[2].dayName}, ${initialWeek[2].formatted}`,
         hour: 18,
-        duration: 2, // 18:00 - 20:00
+        duration: 2,
         price: 45,
         maxSpots: 6,
         enrolledUserIds: ['usr_201', 'usr_202', 'usr_203'],
@@ -255,14 +260,12 @@ export default function App() {
     ];
   });
 
-  // Gutscheine (NocoDB Vouchers Tabelle)
   const [vouchers, setVouchers] = useState([
     { code: 'GOLF20', value: 20, scope: 'all', used: false, label: '20 € Universal-Gutschein' },
     { code: 'BUDE15', value: 15, scope: 'golfbude', used: false, label: '15 € Golfbude Gutschein' },
     { code: 'PRO25', value: 25, scope: 'christoph', used: false, label: '25 € Trainer-Gutschein' }
   ]);
 
-  // Transaktions-Historie
   const [transactions, setTransactions] = useState([
     { id: 'tx_1', date: '01.12.2026', text: 'Guthaben-Aufladung + Bonus', amount: +220.0, invoice: 'RE-2026-0891' },
     { id: 'tx_2', date: '05.12.2026', text: 'Einzeltraining mit Christoph', amount: -85.0, invoice: 'Verrechnung' },
@@ -270,24 +273,21 @@ export default function App() {
   ]);
 
   // --- UI & MODAL STATES ---
-  const [bookingModal, setBookingModal] = useState(null); // { mode: 'slot' | 'group', dateObj, hour, groupEvent }
-  const [selectedBookingType, setSelectedBookingType] = useState('golfbude'); // 'golfbude' | 'christoph'
+  const [bookingModal, setBookingModal] = useState(null);
+  const [selectedBookingType, setSelectedBookingType] = useState('golfbude');
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState(null);
   const [voucherError, setVoucherError] = useState('');
 
-  const [rescheduleModal, setRescheduleModal] = useState(null); // booking object
+  const [rescheduleModal, setRescheduleModal] = useState(null);
   const [rescheduleHour, setRescheduleHour] = useState(12);
   const [rescheduleDayIdx, setRescheduleDayIdx] = useState(0);
 
   const [toast, setToast] = useState(null);
   const [copiedPinId, setCopiedPinId] = useState(null);
 
-  // Shop States
   const [customVoucherScope, setCustomVoucherScope] = useState('all');
   const [customVoucherAmount, setCustomVoucherAmount] = useState(50);
-
-  // Admin States
   const [adminUserAdjustAmount, setAdminUserAdjustAmount] = useState(50);
 
   const showToast = (message, type = 'success') => {
@@ -295,7 +295,7 @@ export default function App() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  // --- ECHTE AUTH HANDLERS (N8N WEBHOOK) ---
+  // --- AUTH HANDLERS (N8N LOGIN & REGISTER) ---
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
@@ -341,15 +341,55 @@ export default function App() {
     }
   };
 
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setRegisterError('');
+    setRegisterSuccess('');
+    setIsRegistering(true);
+
+    try {
+      const normalizedEmail = registerEmail.trim().toLowerCase();
+      const res = await fetch(`${N8N_WEBHOOK_BASE}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: registerName.trim(),
+          email: normalizedEmail,
+          password: registerPassword
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || data.ok === false) {
+        setRegisterError(data.error || 'Registrierung fehlgeschlagen.');
+        return;
+      }
+
+      setLoginEmail(normalizedEmail);
+      setLoginPassword('');
+      setRegisterPassword('');
+      setRegisterSuccess(
+        data.message || 'Konto erfolgreich erstellt. Du kannst dich jetzt einloggen.'
+      );
+      setAuthMode('login');
+      showToast('Konto erfolgreich erstellt! Bitte jetzt einloggen.');
+    } catch {
+      setRegisterError('Verbindung zum Registrierungs-Server fehlgeschlagen.');
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
   const handleLogout = () => {
     clearStoredSession();
     setToken('');
     setIsLoggedIn(false);
+    setAuthMode('login');
     setLoginPassword('');
     setLoginError('');
   };
 
-  // Für kommende authentifizierte Buchungs-Webhooks
   const authFetch = async (path, options = {}) => {
     const headers = {
       'Content-Type': 'application/json',
@@ -370,9 +410,8 @@ export default function App() {
     return res;
   };
 
-  // --- AVAILABILITY LOGIC (KERN-LOGIK FÜR RESSOURCEN) ---
+  // --- AVAILABILITY LOGIC ---
   const getSlotStatus = (isoDate, hour) => {
-    // 1. Prüfe Gruppentermine (Gruppentermine belegen ebenfalls Golfbude & Christoph)
     const groupEvent = groupEvents.find(
       (ev) => ev.date === isoDate && hour >= ev.hour && hour < ev.hour + ev.duration
     );
@@ -390,7 +429,6 @@ export default function App() {
       };
     }
 
-    // 2. Prüfe Einzelbuchungen für diesen Tag & Stunde
     const activeBookings = bookings.filter(
       (b) => b.status === 'confirmed' && b.date === isoDate && b.hour === hour
     );
@@ -400,7 +438,6 @@ export default function App() {
     const userOwnBooking = activeBookings.find((b) => b.userId === user.id);
 
     const golfbudeFree = !golfbudeBlocked;
-    // Training bei Christoph benötigt SOWOHL Christoph ALS AUCH die Golfbude!
     const christophTrainingFree = !golfbudeBlocked && !christophBlocked;
 
     if (userOwnBooking) {
@@ -427,8 +464,7 @@ export default function App() {
     };
   };
 
-  // --- HANDLERS ---
-
+  // --- BOOKING & SHOP HANDLERS ---
   const openSlotBookingModal = (dateObj, hour, slotInfo) => {
     if (!isLoggedIn) {
       showToast('Bitte logge dich zuerst ein, um einen Termin zu buchen.', 'error');
@@ -438,7 +474,6 @@ export default function App() {
     setAppliedVoucher(null);
     setVoucherError('');
 
-    // Standardauswahl basierend auf Verfügbarkeit und aktivem Filter
     if (slotFilter === 'christoph' && slotInfo.christophFree) {
       setSelectedBookingType('christoph');
     } else if (slotInfo.golfbudeFree) {
@@ -761,7 +796,7 @@ export default function App() {
     .filter((b) => b.userId === user.id && b.status === 'confirmed')
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
 
-  // --- RENDER: LOGIN SCREEN (ECHTES N8N LOGIN) ---
+  // --- RENDER: LOGIN & REGISTER SCREEN ---
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4 relative overflow-hidden">
@@ -779,64 +814,160 @@ export default function App() {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="p-8 space-y-5">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                E-Mail Adresse (Mitgliedskonto)
-              </label>
-              <input
-                type="email"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="max@golfclub-beispiel.de"
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
-              />
-            </div>
+          {authMode === 'login' ? (
+            <form onSubmit={handleLogin} className="p-8 space-y-5">
+              {registerSuccess && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium rounded-xl px-3.5 py-2.5">
+                  {registerSuccess}
+                </div>
+              )}
 
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                Passwort
-              </label>
-              <input
-                type="password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
-              />
-            </div>
-
-            {loginError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl px-3.5 py-2.5">
-                {loginError}
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  E-Mail Adresse (Mitgliedskonto)
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="max@golfclub-beispiel.de"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                />
               </div>
-            )}
 
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-              <div className="text-xs text-emerald-900">
-                <span className="font-semibold">Sicherer Mitglieder-Login:</span> Authentifizierung
-                über n8n & NocoDB mit verschlüsseltem JWT-Session-Token.
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Passwort
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                />
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <LogIn className="w-5 h-5" />
-              {isLoggingIn ? 'Wird angemeldet...' : 'Mit Membership einloggen'}
-            </button>
+              {loginError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl px-3.5 py-2.5">
+                  {loginError}
+                </div>
+              )}
 
-            <div className="text-center pt-2">
-              <span className="text-xs text-slate-400">
-                Verbunden mit NocoDB Backend • Nuki Smart Lock API v2
-              </span>
-            </div>
-          </form>
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="text-xs text-emerald-900">
+                  <span className="font-semibold">Sicherer Mitglieder-Login:</span> Authentifizierung
+                  über n8n & NocoDB mit verschlüsseltem JWT-Session-Token.
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogIn className="w-5 h-5" />
+                {isLoggingIn ? 'Wird angemeldet...' : 'Mit Membership einloggen'}
+              </button>
+
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setLoginError('');
+                    setRegisterError('');
+                    setRegisterSuccess('');
+                  }}
+                  className="text-xs font-semibold text-emerald-800 hover:text-emerald-600 underline cursor-pointer"
+                >
+                  Noch kein Konto? Neu registrieren
+                </button>
+              </div>
+
+              <div className="text-center pt-1">
+                <span className="text-xs text-slate-400">
+                  Verbunden mit NocoDB Backend • Nuki Smart Lock API v2
+                </span>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleRegister} className="p-8 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Vollständiger Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={registerName}
+                  onChange={(e) => setRegisterName(e.target.value)}
+                  placeholder="Lisa Muster"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  E-Mail Adresse
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={registerEmail}
+                  onChange={(e) => setRegisterEmail(e.target.value)}
+                  placeholder="lisa@golfclub-beispiel.de"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Passwort
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={registerPassword}
+                  onChange={(e) => setRegisterPassword(e.target.value)}
+                  placeholder="Mindestens 6 Zeichen"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                />
+              </div>
+
+              {registerError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl px-3.5 py-2.5">
+                  {registerError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isRegistering}
+                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <User className="w-5 h-5" />
+                {isRegistering ? 'Konto wird erstellt...' : 'Konto erstellen'}
+              </button>
+
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setRegisterError('');
+                  }}
+                  className="text-xs font-semibold text-emerald-800 hover:text-emerald-600 underline cursor-pointer"
+                >
+                  Schon ein Konto? Zum Login
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -845,7 +976,6 @@ export default function App() {
   // --- RENDER: MAIN APP ---
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
-      {/* TOAST NOTIFICATION */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 max-w-md animate-bounce">
           <div
@@ -867,7 +997,6 @@ export default function App() {
         </div>
       )}
 
-      {/* TOP HEADER */}
       <header className="bg-emerald-950 text-white shadow-lg sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between py-3.5 gap-4">
@@ -980,7 +1109,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* MAIN CONTENT AREA */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {activeTab === 'calendar' && (
           <div className="space-y-6">
@@ -1929,7 +2057,6 @@ export default function App() {
         )}
       </main>
 
-      {/* MODAL: NEUE BUCHUNG */}
       {bookingModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -2112,7 +2239,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL: BUCHUNG UMBUCHEN */}
       {rescheduleModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
