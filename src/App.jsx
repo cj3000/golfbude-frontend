@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -26,7 +26,13 @@ import {
   Edit3,
   Trash2,
   Database,
-  ArrowRight
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Save,
+  MapPin,
+  Phone,
+  Camera
 } from 'lucide-react';
 
 // --- N8N AUTH CONFIGURATION ---
@@ -68,6 +74,12 @@ function clearStoredSession() {
   localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
+// Prüft, ob ein User Admin- oder Trainer-Rechte hat
+function canAccessAdmin(user) {
+  const role = String(user?.role || '').toLowerCase();
+  return role === 'admin' || role === 'trainer' || role.includes('admin');
+}
+
 // --- INITIAL MOCK DATA & CONFIGURATION ---
 
 const DAYS_OF_WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -75,12 +87,12 @@ const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
 const PRICES = {
   golfbude: 35,
-  christoph: 85, // Beinhaltet Christoph + Golfbude
+  christoph: 85
 };
 
 const getWeekDates = (weekOffset = 0) => {
   const now = new Date();
-  const currentDay = now.getDay(); // 0 = So, 1 = Mo
+  const currentDay = now.getDay();
   const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
   const monday = new Date(now);
   monday.setDate(now.getDate() + diffToMonday + weekOffset * 7);
@@ -90,12 +102,7 @@ const getWeekDates = (weekOffset = 0) => {
     d.setDate(monday.getDate() + idx);
     const isoDate = d.toISOString().split('T')[0];
     const formatted = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
-    return {
-      dayName,
-      isoDate,
-      formatted,
-      fullDate: d
-    };
+    return { dayName, isoDate, formatted, fullDate: d };
   });
 };
 
@@ -103,17 +110,30 @@ const generateNukiPin = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
+const getInitials = (name) => {
+  if (!name) return 'GB';
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase() || '')
+    .join('');
+};
+
 export default function App() {
   // --- AUTH & USER STATE ---
   const initialSession = useMemo(() => loadStoredSession(), []);
   const [token, setToken] = useState(initialSession?.token || '');
-  const [isLoggedIn, setIsLoggedIn] = useState(Boolean(initialSession?.token && initialSession?.user));
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    Boolean(initialSession?.token && initialSession?.user)
+  );
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
-  const [activeTab, setActiveTab] = useState('calendar'); // 'calendar' | 'bookings' | 'shop' | 'admin'
+  const [activeTab, setActiveTab] = useState('calendar'); // 'calendar' | 'bookings' | 'shop' | 'profile' | 'admin'
 
   // Login State
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -121,35 +141,69 @@ export default function App() {
   const [registerName, setRegisterName] = useState('');
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [registerError, setRegisterError] = useState('');
   const [registerSuccess, setRegisterSuccess] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
 
+  const normalizeUser = (u = {}) => ({
+    id: u.id,
+    name: u.name || u.email || 'Mitglied',
+    email: u.email || '',
+    membership: u.membership || 'Member',
+    balance: Number(u.credits ?? u.balance ?? 0),
+    role: u.role || 'member',
+    avatarUrl: u.avatarUrl || u.avatar_url || '',
+    phone: u.phone || '',
+    street: u.street || '',
+    zip: u.zip || '',
+    city: u.city || '',
+    handicap: u.handicap || '',
+    packages: u.packages || ['1x TrackMan Analyse frei']
+  });
+
   const [user, setUser] = useState(() =>
-    initialSession?.user
-      ? {
-          id: initialSession.user.id,
-          name: initialSession.user.name || initialSession.user.email,
-          email: initialSession.user.email,
-          membership: initialSession.user.membership || 'Member',
-          balance: Number(initialSession.user.credits ?? initialSession.user.balance ?? 0),
-          role: initialSession.user.role || 'member',
-          packages: ['1x TrackMan Analyse frei']
-        }
-      : {
-          id: '',
-          name: '',
-          email: '',
-          membership: 'Member',
-          balance: 0,
-          role: 'member',
-          packages: []
-        }
+    initialSession?.user ? normalizeUser(initialSession.user) : normalizeUser({})
   );
+
+  // Profil-Formular State
+  const [profileForm, setProfileForm] = useState({
+    name: user.name,
+    avatarUrl: user.avatarUrl,
+    phone: user.phone,
+    street: user.street,
+    zip: user.zip,
+    city: user.city,
+    handicap: user.handicap
+  });
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  useEffect(() => {
+    setProfileForm({
+      name: user.name || '',
+      avatarUrl: user.avatarUrl || '',
+      phone: user.phone || '',
+      street: user.street || '',
+      zip: user.zip || '',
+      city: user.city || '',
+      handicap: user.handicap || ''
+    });
+  }, [user]);
+
+  // Admin-Route über URL (?view=admin oder #admin) öffnen, sofern Rolle passt
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const wantsAdmin =
+      params.get('view') === 'admin' || window.location.hash === '#admin';
+    if (wantsAdmin && isLoggedIn && canAccessAdmin(user)) {
+      setActiveTab('admin');
+    }
+  }, [isLoggedIn, user]);
 
   // --- CALENDAR & BOOKING STATE ---
   const [weekOffset, setWeekOffset] = useState(0);
   const [slotFilter, setSlotFilter] = useState('all');
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
 
   const weekDates = useMemo(() => getWeekDates(weekOffset), [weekOffset]);
 
@@ -229,7 +283,8 @@ export default function App() {
         price: 45,
         maxSpots: 6,
         enrolledUserIds: ['usr_201', 'usr_202', 'usr_203'],
-        description: 'Intensives Kurzspiel-Training mit Videoanalyse und SAM PuttLab in der Golfbude.'
+        description:
+          'Intensives Kurzspiel-Training mit Videoanalyse und SAM PuttLab in der Golfbude.'
       },
       {
         id: 'grp_02',
@@ -242,7 +297,8 @@ export default function App() {
         price: 39,
         maxSpots: 4,
         enrolledUserIds: ['usr_204', 'usr_205'],
-        description: 'Teste deine Längenkontrolle im standardisierten TrackMan Combine Test.'
+        description:
+          'Teste deine Längenkontrolle im standardisierten TrackMan Combine Test.'
       },
       {
         id: 'grp_03',
@@ -295,7 +351,7 @@ export default function App() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  // --- AUTH HANDLERS (N8N LOGIN & REGISTER) ---
+  // --- AUTH HANDLERS ---
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
@@ -318,22 +374,14 @@ export default function App() {
         return;
       }
 
-      const normalizedUser = {
-        id: data.user.id,
-        name: data.user.name || data.user.email,
-        email: data.user.email,
-        membership: data.user.membership || 'Member',
-        balance: Number(data.user.credits ?? data.user.balance ?? 0),
-        role: data.user.role || 'member',
-        packages: ['1x TrackMan Analyse frei']
-      };
-
-      saveStoredSession({ token: data.token, user: normalizedUser });
+      const normalized = normalizeUser(data.user);
+      saveStoredSession({ token: data.token, user: normalized });
       setToken(data.token);
-      setUser(normalizedUser);
+      setUser(normalized);
       setIsLoggedIn(true);
       setLoginPassword('');
-      showToast(`Willkommen zurück, ${normalizedUser.name}!`);
+      setActiveTab(canAccessAdmin(normalized) && window.location.hash === '#admin' ? 'admin' : 'calendar');
+      showToast(`Willkommen zurück, ${normalized.name}!`);
     } catch {
       setLoginError('Verbindung zum Login-Server fehlgeschlagen.');
     } finally {
@@ -388,6 +436,7 @@ export default function App() {
     setAuthMode('login');
     setLoginPassword('');
     setLoginError('');
+    setActiveTab('calendar');
   };
 
   const authFetch = async (path, options = {}) => {
@@ -408,6 +457,47 @@ export default function App() {
     }
 
     return res;
+  };
+
+  // --- PROFIL SPEICHERN ---
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setIsSavingProfile(true);
+
+    const updatedUser = {
+      ...user,
+      ...profileForm
+    };
+
+    try {
+      const res = await authFetch('/update-profile', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: profileForm.name.trim(),
+          avatar_url: profileForm.avatarUrl.trim(),
+          phone: profileForm.phone.trim(),
+          street: profileForm.street.trim(),
+          zip: profileForm.zip.trim(),
+          city: profileForm.city.trim(),
+          handicap: profileForm.handicap.trim()
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error('Profil konnte nicht gespeichert werden.');
+      }
+
+      setUser(updatedUser);
+      saveStoredSession({ token, user: updatedUser });
+      showToast('Dein Profil wurde in NocoDB gespeichert.');
+    } catch {
+      // Fallback: lokal speichern, solange /update-profile noch nicht angelegt ist
+      setUser(updatedUser);
+      saveStoredSession({ token, user: updatedUser });
+      showToast('Profil lokal aktualisiert (Webhook /update-profile noch nicht verbunden).', 'info');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   // --- AVAILABILITY LOGIC ---
@@ -482,12 +572,7 @@ export default function App() {
       setSelectedBookingType('christoph');
     }
 
-    setBookingModal({
-      mode: 'slot',
-      dateObj,
-      hour,
-      slotInfo
-    });
+    setBookingModal({ mode: 'slot', dateObj, hour, slotInfo });
   };
 
   const openGroupBookingModal = (groupEvent) => {
@@ -506,10 +591,7 @@ export default function App() {
     setVoucherInput('');
     setAppliedVoucher(null);
     setVoucherError('');
-    setBookingModal({
-      mode: 'group',
-      groupEvent
-    });
+    setBookingModal({ mode: 'group', groupEvent });
   };
 
   const handleApplyVoucher = () => {
@@ -547,48 +629,91 @@ export default function App() {
     return Math.max(0, basePrice - discount);
   };
 
-  const handleConfirmBooking = () => {
+  const handleConfirmBooking = async () => {
     const finalPrice = calculateFinalPrice();
     if (user.balance < finalPrice) {
       showToast('Nicht genügend Guthaben! Bitte lade zuerst dein Guthaben auf.', 'error');
       return;
     }
 
-    const newPin = generateNukiPin();
+    setIsSubmittingBooking(true);
+
+    const payload =
+      bookingModal.mode === 'slot'
+        ? {
+            mode: 'slot',
+            type: selectedBookingType,
+            title:
+              selectedBookingType === 'christoph'
+                ? 'Einzeltraining mit Christoph (inkl. Golfbude)'
+                : 'Golfbude Simulator (Freies Training)',
+            date: bookingModal.dateObj.isoDate,
+            hour: bookingModal.hour,
+            duration: 1,
+            price: finalPrice,
+            voucherCode: appliedVoucher?.code || null,
+            resourcesBlocked:
+              selectedBookingType === 'christoph' ? ['golfbude', 'christoph'] : ['golfbude']
+          }
+        : {
+            mode: 'group',
+            groupEventId: bookingModal.groupEvent.id,
+            type: 'group',
+            title: `Gruppe: ${bookingModal.groupEvent.title}`,
+            date: bookingModal.groupEvent.date,
+            hour: bookingModal.groupEvent.hour,
+            duration: bookingModal.groupEvent.duration,
+            price: finalPrice,
+            voucherCode: appliedVoucher?.code || null,
+            resourcesBlocked: ['golfbude', 'christoph']
+          };
+
+    let serverBookingId = `bk_${Date.now()}`;
+    let serverPin = generateNukiPin();
+    let serverBalance = user.balance - finalPrice;
+    let syncedToServer = false;
+
+    try {
+      const res = await authFetch('/create-booking', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        serverBookingId = data.bookingId || serverBookingId;
+        serverPin = data.nukiPin || serverPin;
+        if (typeof data.newBalance === 'number') {
+          serverBalance = data.newBalance;
+        }
+        syncedToServer = true;
+      } else if (!res.ok && res.status !== 404) {
+        showToast(data.error || 'Buchung fehlgeschlagen.', 'error');
+        setIsSubmittingBooking(false);
+        return;
+      }
+    } catch {
+      // Fallback: lokal fortfahren, falls Webhook noch nicht aktiv ist
+    }
 
     if (bookingModal.mode === 'slot') {
       const { dateObj, hour } = bookingModal;
-      const isTraining = selectedBookingType === 'christoph';
-
       const newBooking = {
-        id: `bk_${Date.now()}`,
+        id: serverBookingId,
         userId: user.id,
         userName: user.name,
         type: selectedBookingType,
-        title: isTraining
-          ? 'Einzeltraining mit Christoph (inkl. Golfbude)'
-          : 'Golfbude Simulator (Freies Training)',
+        title: payload.title,
         date: dateObj.isoDate,
         dateFormatted: `${dateObj.dayName}, ${dateObj.formatted}`,
         hour,
         price: finalPrice,
-        nukiPin: newPin,
+        nukiPin: serverPin,
         status: 'confirmed',
-        resourcesBlocked: isTraining ? ['golfbude', 'christoph'] : ['golfbude']
+        resourcesBlocked: payload.resourcesBlocked
       };
 
       setBookings((prev) => [...prev, newBooking]);
-      setTransactions((prev) => [
-        {
-          id: `tx_${Date.now()}`,
-          date: new Date().toLocaleDateString('de-DE'),
-          text: newBooking.title,
-          amount: -finalPrice,
-          invoice: 'Guthaben-Abzug'
-        },
-        ...prev
-      ]);
-    } else if (bookingModal.mode === 'group') {
+    } else {
       const ev = bookingModal.groupEvent;
       setGroupEvents((prev) =>
         prev.map((item) =>
@@ -598,37 +723,41 @@ export default function App() {
         )
       );
 
-      const groupBookingEntry = {
-        id: `bk_grp_${Date.now()}`,
-        groupEventId: ev.id,
-        userId: user.id,
-        userName: user.name,
-        type: 'group',
-        title: `Gruppe: ${ev.title}`,
-        date: ev.date,
-        dateFormatted: ev.dateFormatted,
-        hour: ev.hour,
-        duration: ev.duration,
-        price: finalPrice,
-        nukiPin: newPin,
-        status: 'confirmed',
-        resourcesBlocked: ['golfbude', 'christoph']
-      };
-
-      setBookings((prev) => [...prev, groupBookingEntry]);
-      setTransactions((prev) => [
+      setBookings((prev) => [
+        ...prev,
         {
-          id: `tx_${Date.now()}`,
-          date: new Date().toLocaleDateString('de-DE'),
-          text: `Gruppentermin: ${ev.title}`,
-          amount: -finalPrice,
-          invoice: 'Guthaben-Abzug'
-        },
-        ...prev
+          id: serverBookingId,
+          groupEventId: ev.id,
+          userId: user.id,
+          userName: user.name,
+          type: 'group',
+          title: payload.title,
+          date: ev.date,
+          dateFormatted: ev.dateFormatted,
+          hour: ev.hour,
+          duration: ev.duration,
+          price: finalPrice,
+          nukiPin: serverPin,
+          status: 'confirmed',
+          resourcesBlocked: ['golfbude', 'christoph']
+        }
       ]);
     }
 
-    setUser((prev) => ({ ...prev, balance: prev.balance - finalPrice }));
+    setTransactions((prev) => [
+      {
+        id: `tx_${Date.now()}`,
+        date: new Date().toLocaleDateString('de-DE'),
+        text: payload.title,
+        amount: -finalPrice,
+        invoice: syncedToServer ? 'n8n / NocoDB' : 'Guthaben-Abzug (lokal)'
+      },
+      ...prev
+    ]);
+
+    const updatedUser = { ...user, balance: serverBalance };
+    setUser(updatedUser);
+    saveStoredSession({ token, user: updatedUser });
 
     if (appliedVoucher) {
       setVouchers((prev) =>
@@ -637,11 +766,18 @@ export default function App() {
     }
 
     setBookingModal(null);
-    showToast(`Buchung bestätigt! Dein Nuki-Türcode (${newPin}) wurde generiert.`);
+    setIsSubmittingBooking(false);
+    showToast(
+      `Buchung bestätigt! Dein Nuki-Türcode (${serverPin}) wurde generiert${
+        syncedToServer ? '.' : ' (lokale Vorschau).'
+      }`
+    );
   };
 
   const handleCancelBooking = (booking) => {
-    setUser((prev) => ({ ...prev, balance: prev.balance + booking.price }));
+    const updatedUser = { ...user, balance: user.balance + booking.price };
+    setUser(updatedUser);
+    saveStoredSession({ token, user: updatedUser });
 
     if (booking.type === 'group' && booking.groupEventId) {
       setGroupEvents((prev) =>
@@ -665,7 +801,9 @@ export default function App() {
       ...prev
     ]);
 
-    showToast(`Buchung storniert. ${booking.price.toFixed(2)} € wurden deinem Guthaben gutgeschrieben.`);
+    showToast(
+      `Buchung storniert. ${booking.price.toFixed(2)} € wurden deinem Guthaben gutgeschrieben.`
+    );
   };
 
   const handleOpenReschedule = (booking) => {
@@ -689,7 +827,10 @@ export default function App() {
     );
 
     if (conflict) {
-      showToast('Dieser Zeitslot ist leider bereits belegt. Bitte wähle eine andere Uhrzeit.', 'error');
+      showToast(
+        'Dieser Zeitslot ist leider bereits belegt. Bitte wähle eine andere Uhrzeit.',
+        'error'
+      );
       return;
     }
 
@@ -713,7 +854,9 @@ export default function App() {
   };
 
   const handleTopUpBalance = (payAmount, creditAmount, label) => {
-    setUser((prev) => ({ ...prev, balance: prev.balance + creditAmount }));
+    const updatedUser = { ...user, balance: user.balance + creditAmount };
+    setUser(updatedUser);
+    saveStoredSession({ token, user: updatedUser });
     const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     setTransactions((prev) => [
       {
@@ -729,11 +872,13 @@ export default function App() {
   };
 
   const handleBuyPackage = (pkgTitle, price, creditBonus = 0) => {
-    setUser((prev) => ({
-      ...prev,
-      balance: prev.balance + creditBonus,
-      packages: [...prev.packages, pkgTitle]
-    }));
+    const updatedUser = {
+      ...user,
+      balance: user.balance + creditBonus,
+      packages: [...user.packages, pkgTitle]
+    };
+    setUser(updatedUser);
+    saveStoredSession({ token, user: updatedUser });
     const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     setTransactions((prev) => [
       {
@@ -763,15 +908,16 @@ export default function App() {
         ? 'Nur Trainerstunden'
         : 'Universal (Golfbude & Trainer)';
 
-    const newVoucher = {
-      code: newCode,
-      value: customVoucherAmount,
-      scope: customVoucherScope,
-      used: false,
-      label: `${customVoucherAmount} € Gutschein (${scopeLabel})`
-    };
-
-    setVouchers((prev) => [newVoucher, ...prev]);
+    setVouchers((prev) => [
+      {
+        code: newCode,
+        value: customVoucherAmount,
+        scope: customVoucherScope,
+        used: false,
+        label: `${customVoucherAmount} € Gutschein (${scopeLabel})`
+      },
+      ...prev
+    ]);
     const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     setTransactions((prev) => [
       {
@@ -795,6 +941,8 @@ export default function App() {
   const myBookings = bookings
     .filter((b) => b.userId === user.id && b.status === 'confirmed')
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+
+  const userIsAdmin = canAccessAdmin(user);
 
   // --- RENDER: LOGIN & REGISTER SCREEN ---
   if (!isLoggedIn) {
@@ -840,14 +988,24 @@ export default function App() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Passwort
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
-                />
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={showLoginPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showLoginPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
               </div>
 
               {loginError && (
@@ -887,12 +1045,6 @@ export default function App() {
                   Noch kein Konto? Neu registrieren
                 </button>
               </div>
-
-              <div className="text-center pt-1">
-                <span className="text-xs text-slate-400">
-                  Verbunden mit NocoDB Backend • Nuki Smart Lock API v2
-                </span>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="p-8 space-y-5">
@@ -928,15 +1080,25 @@ export default function App() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Passwort
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={registerPassword}
-                  onChange={(e) => setRegisterPassword(e.target.value)}
-                  placeholder="Mindestens 6 Zeichen"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
-                />
+                <div className="relative">
+                  <input
+                    type={showRegisterPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={registerPassword}
+                    onChange={(e) => setRegisterPassword(e.target.value)}
+                    placeholder="Mindestens 6 Zeichen"
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-slate-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegisterPassword((prev) => !prev)}
+                    aria-label={showRegisterPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showRegisterPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
               </div>
 
               {registerError && (
@@ -1034,13 +1196,30 @@ export default function App() {
               </div>
 
               <div className="hidden md:flex items-center gap-3 pl-2 border-l border-emerald-800">
-                <div className="text-right">
-                  <div className="text-sm font-semibold">{user.name}</div>
-                  <div className="inline-flex items-center gap-1 text-[11px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-medium">
-                    <Sparkles className="w-3 h-3" />
-                    {user.membership}
+                <button
+                  onClick={() => setActiveTab('profile')}
+                  className="flex items-center gap-2.5 text-right hover:opacity-90 cursor-pointer"
+                  title="Profil öffnen"
+                >
+                  <div>
+                    <div className="text-sm font-semibold">{user.name}</div>
+                    <div className="inline-flex items-center gap-1 text-[11px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-medium">
+                      <Sparkles className="w-3 h-3" />
+                      {user.membership}
+                    </div>
                   </div>
-                </div>
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      className="w-9 h-9 rounded-full object-cover border border-emerald-500/50"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-emerald-700 border border-emerald-500/50 flex items-center justify-center text-xs font-bold text-emerald-100">
+                      {getInitials(user.name)}
+                    </div>
+                  )}
+                </button>
                 <button
                   onClick={handleLogout}
                   title="Abmelden"
@@ -1091,25 +1270,40 @@ export default function App() {
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              Shop (Guthaben, Pakete & Gutscheine)
+              Shop
             </button>
 
             <button
-              onClick={() => setActiveTab('admin')}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ml-auto ${
-                activeTab === 'admin'
-                  ? 'border-amber-400 text-amber-300 bg-emerald-900/40'
-                  : 'border-transparent text-emerald-400/80 hover:text-amber-200'
+              onClick={() => setActiveTab('profile')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+                activeTab === 'profile'
+                  ? 'border-emerald-400 text-white bg-emerald-900/40'
+                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
               }`}
             >
-              <Database className="w-4 h-4" />
-              Admin-Vorschau (NocoDB)
+              <User className="w-4 h-4" />
+              Mein Profil
             </button>
+
+            {userIsAdmin && (
+              <button
+                onClick={() => setActiveTab('admin')}
+                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ml-auto ${
+                  activeTab === 'admin'
+                    ? 'border-amber-400 text-amber-300 bg-emerald-900/40'
+                    : 'border-transparent text-emerald-400/80 hover:text-amber-200'
+                }`}
+              >
+                <Database className="w-4 h-4" />
+                Admin-Bereich
+              </button>
+            )}
           </nav>
         </div>
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* TAB: KALENDER */}
         {activeTab === 'calendar' && (
           <div className="space-y-6">
             <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1175,29 +1369,6 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 px-1">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-emerald-100 border border-emerald-400 inline-block"></span>
-                <span>Golfbude frei (35 €)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-sky-100 border border-sky-400 inline-block"></span>
-                <span>Christoph + Golfbude frei (85 €)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-amber-100 border border-amber-400 inline-block"></span>
-                <span>Gruppentermin / Workshop</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-emerald-700 inline-block"></span>
-                <span>Deine Buchung (Nuki aktiv)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-slate-200 inline-block"></span>
-                <span>Belegt</span>
-              </div>
-            </div>
-
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div className="overflow-x-auto">
                 <div className="min-w-[900px]">
@@ -1231,7 +1402,6 @@ export default function App() {
 
                       {weekDates.map((dateObj) => {
                         const info = getSlotStatus(dateObj.isoDate, hour);
-
                         const showAsFilteredOut =
                           (slotFilter === 'golfbude' && !info.golfbudeFree && info.status !== 'own_booking') ||
                           (slotFilter === 'christoph' && !info.christophFree && info.status !== 'own_booking') ||
@@ -1355,7 +1525,6 @@ export default function App() {
                                   35€
                                 </span>
                               </div>
-
                               {info.christophFree ? (
                                 <div className="flex items-center justify-between bg-sky-600/10 text-sky-900 rounded px-1 py-0.5 mt-1">
                                   <span className="text-[10px] font-bold flex items-center gap-0.5">
@@ -1364,9 +1533,7 @@ export default function App() {
                                   <span className="text-[10px] font-bold">85€</span>
                                 </div>
                               ) : (
-                                <div className="text-[9px] text-slate-400 mt-1">
-                                  Nur Simulator
-                                </div>
+                                <div className="text-[9px] text-slate-400 mt-1">Nur Simulator</div>
                               )}
                             </button>
                           </div>
@@ -1406,15 +1573,10 @@ export default function App() {
                           {ev.description}
                         </p>
                       </div>
-
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                         <div className="text-xs font-medium text-slate-600">
                           Trainer: <span className="font-semibold">{ev.instructor}</span> •{' '}
-                          <span
-                            className={
-                              spotsLeft <= 2 ? 'text-amber-600 font-bold' : 'text-emerald-700'
-                            }
-                          >
+                          <span className={spotsLeft <= 2 ? 'text-amber-600 font-bold' : 'text-emerald-700'}>
                             {spotsLeft} von {ev.maxSpots} Plätzen frei
                           </span>
                         </div>
@@ -1440,6 +1602,7 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB: MEINE BUCHUNGEN */}
         {activeTab === 'bookings' && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1479,15 +1642,9 @@ export default function App() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {myBookings.map((booking) => {
                   const startHourStr = `${String(booking.hour).padStart(2, '0')}:00`;
-                  const endHourStr = `${String(booking.hour + (booking.duration || 1)).padStart(
-                    2,
-                    '0'
-                  )}:00`;
+                  const endHourStr = `${String(booking.hour + (booking.duration || 1)).padStart(2, '0')}:00`;
                   const validFrom = `${String(booking.hour - 1).padStart(2, '0')}:45`;
-                  const validUntil = `${String(booking.hour + (booking.duration || 1)).padStart(
-                    2,
-                    '0'
-                  )}:15`;
+                  const validUntil = `${String(booking.hour + (booking.duration || 1)).padStart(2, '0')}:15`;
 
                   return (
                     <div
@@ -1546,7 +1703,6 @@ export default function App() {
                               </div>
                             </div>
                           </div>
-
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-xl font-bold tracking-widest bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-600 text-emerald-300">
                               {booking.nukiPin}
@@ -1596,15 +1752,11 @@ export default function App() {
             )}
 
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden mt-8">
-              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Guthaben-Verlauf & Rechnungen
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Alle Aufladungen, Buchungen und automatisch erstellten Belege
-                  </p>
-                </div>
+              <div className="p-5 border-b border-slate-200">
+                <h3 className="text-base font-bold text-slate-900">Guthaben-Verlauf & Rechnungen</h3>
+                <p className="text-xs text-slate-500">
+                  Alle Aufladungen, Buchungen und automatisch erstellten Belege
+                </p>
               </div>
               <div className="divide-y divide-slate-100">
                 {transactions.map((tx) => (
@@ -1640,6 +1792,7 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB: SHOP */}
         {activeTab === 'shop' && (
           <div className="space-y-8">
             <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
@@ -1650,8 +1803,7 @@ export default function App() {
                     Spiel- & Trainingsguthaben aufladen
                   </h2>
                   <p className="text-sm text-slate-500">
-                    Sichere dir Bonus-Guthaben bei höheren Aufladungen. Automatische
-                    Rechnungsstellung per E-Mail.
+                    Sichere dir Bonus-Guthaben bei höheren Aufladungen.
                   </p>
                 </div>
                 <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-right">
@@ -1700,12 +1852,9 @@ export default function App() {
                           {tier.bonus}
                         </span>
                       ) : (
-                        <span className="inline-block mt-2 text-xs text-slate-400">
-                          Standard-Tarif
-                        </span>
+                        <span className="inline-block mt-2 text-xs text-slate-400">Standard-Tarif</span>
                       )}
                     </div>
-
                     <button
                       onClick={() => handleTopUpBalance(tier.pay, tier.get, tier.label)}
                       className="mt-5 w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
@@ -1718,155 +1867,74 @@ export default function App() {
             </section>
 
             <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-              <div className="mb-5">
-                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Award className="w-5 h-5 text-emerald-700" />
-                  Trainingspakete, Kurse & Flatrates
-                </h2>
-                <p className="text-sm text-slate-500">
-                  Strukturierte Kurse und Vorteilspakete für deinen Winter-Fortschritt.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {[
-                  {
-                    title: '5er Karte Einzeltraining Christoph',
-                    price: 395,
-                    creditBonus: 425,
-                    badge: '30 € Ersparnis',
-                    desc: '5x 60 Min. Personal Coaching inkl. TrackMan Daten & Golfbude Nutzung. Wird direkt als Guthaben hinterlegt.'
-                  },
-                  {
-                    title: 'Winter-Flatrate Golfbude (Monat)',
-                    price: 199,
-                    creditBonus: 0,
-                    badge: 'Flatrate',
-                    desc: 'Unbegrenzt freie Simulator-Slots in den Nebenzeiten (Mo–Fr 09:00–16:00 Uhr) für 30 Tage.'
-                  },
-                  {
-                    title: 'Platzreife Intensiv-Wochenende',
-                    price: 290,
-                    creditBonus: 0,
-                    badge: 'Kurs',
-                    desc: 'Kompaktkurs in Kleingruppe (max. 4 Personen) inkl. Regelkunde, Simulator-Training & Prüfungsabnahme.'
-                  }
-                ].map((pkg) => (
-                  <div
-                    key={pkg.title}
-                    className="border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-400 transition"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-                          {pkg.badge}
-                        </span>
-                        <span className="text-lg font-extrabold text-emerald-800">
-                          {pkg.price} €
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-slate-900 text-base">{pkg.title}</h3>
-                      <p className="text-xs text-slate-500 mt-2 leading-relaxed">{pkg.desc}</p>
-                    </div>
-
-                    <button
-                      onClick={() => handleBuyPackage(pkg.title, pkg.price, pkg.creditBonus)}
-                      className="mt-5 w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
-                    >
-                      Paket kaufen & Rechnung erstellen
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                     <Gift className="w-5 h-5 text-emerald-700" />
-                    Gutscheine für Golfbude & Trainerstunden
+                    Gutscheine kaufen
                   </h2>
                   <p className="text-sm text-slate-500 mt-1 mb-5">
-                    Verschenke Golfzeit oder lade einen Gutschein für dich selbst auf. Der
-                    generierte Code kann sofort im Buchungsfenster eingelöst werden.
+                    Generierter Code kann sofort im Buchungsfenster eingelöst werden.
                   </p>
-
                   <div className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-500 mb-2">
-                        1. Gültigkeitsbereich wählen
-                      </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[
-                          { id: 'all', label: 'Universal (Beides)' },
-                          { id: 'golfbude', label: 'Nur Golfbude' },
-                          { id: 'christoph', label: 'Nur Trainer' }
-                        ].map((opt) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => setCustomVoucherScope(opt.id)}
-                            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                              customVoucherScope === opt.id
-                                ? 'bg-emerald-800 text-white border-emerald-800'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: 'all', label: 'Universal' },
+                        { id: 'golfbude', label: 'Nur Golfbude' },
+                        { id: 'christoph', label: 'Nur Trainer' }
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          onClick={() => setCustomVoucherScope(opt.id)}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                            customVoucherScope === opt.id
+                              ? 'bg-emerald-800 text-white border-emerald-800'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-slate-500 mb-2">
-                        2. Gutscheinwert wählen
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {[25, 35, 50, 85, 100].map((val) => (
-                          <button
-                            key={val}
-                            onClick={() => setCustomVoucherAmount(val)}
-                            className={`px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
-                              customVoucherAmount === val
-                                ? 'bg-emerald-100 text-emerald-900 border-emerald-600'
-                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                            }`}
-                          >
-                            {val} €
-                          </button>
-                        ))}
-                      </div>
+                    <div className="flex flex-wrap gap-2">
+                      {[25, 35, 50, 85, 100].map((val) => (
+                        <button
+                          key={val}
+                          onClick={() => setCustomVoucherAmount(val)}
+                          className={`px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
+                            customVoucherAmount === val
+                              ? 'bg-emerald-100 text-emerald-900 border-emerald-600'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {val} €
+                        </button>
+                      ))}
                     </div>
-
                     <button
                       onClick={handleBuyVoucher}
                       className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Gift className="w-4 h-4" />
-                      Gutschein kaufen ({customVoucherAmount} €) & Code generieren
+                      Gutschein kaufen ({customVoucherAmount} €)
                     </button>
                   </div>
                 </div>
 
                 <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
-                  <h3 className="text-sm font-bold text-slate-800 mb-3">
-                    Deine verfügbaren Gutschein-Codes (zum Testen im Buchungs-Modal):
-                  </h3>
-                  <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                  <h3 className="text-sm font-bold text-slate-800 mb-3">Verfügbare Gutschein-Codes:</h3>
+                  <div className="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
                     {vouchers.map((v) => (
                       <div
                         key={v.code}
                         className={`p-3 rounded-xl border flex items-center justify-between ${
                           v.used
                             ? 'bg-slate-100 border-slate-200 opacity-60'
-                            : 'bg-white border-emerald-200 shadow-2xs'
+                            : 'bg-white border-emerald-200'
                         }`}
                       >
                         <div>
-                          <div className="font-mono font-bold text-sm text-emerald-900">
-                            {v.code}
-                          </div>
+                          <div className="font-mono font-bold text-sm text-emerald-900">{v.code}</div>
                           <div className="text-xs text-slate-500">{v.label}</div>
                         </div>
                         {v.used ? (
@@ -1879,7 +1947,7 @@ export default function App() {
                             }}
                             className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1.5 rounded-lg cursor-pointer"
                           >
-                            {copiedPinId === v.code ? 'Kopiert!' : 'Code kopieren'}
+                            {copiedPinId === v.code ? 'Kopiert!' : 'Kopieren'}
                           </button>
                         )}
                       </div>
@@ -1891,30 +1959,164 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'admin' && (
+        {/* TAB: MEIN PROFIL */}
+        {activeTab === 'profile' && (
+          <div className="max-w-3xl mx-auto space-y-6">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="bg-emerald-900 text-white p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+                {profileForm.avatarUrl ? (
+                  <img
+                    src={profileForm.avatarUrl}
+                    alt={profileForm.name || user.name}
+                    className="w-20 h-20 rounded-2xl object-cover border-2 border-emerald-400 shadow-md"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-2xl bg-emerald-700 border-2 border-emerald-400 flex items-center justify-center text-2xl font-bold text-emerald-100 shadow-md">
+                    {getInitials(profileForm.name || user.name)}
+                  </div>
+                )}
+                <div>
+                  <h2 className="text-xl font-bold">{user.name}</h2>
+                  <p className="text-emerald-200 text-sm">{user.email}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <span className="text-xs font-semibold bg-emerald-800 border border-emerald-600 px-2.5 py-0.5 rounded-full">
+                      Mitgliedschaft: {user.membership}
+                    </span>
+                    <span className="text-xs font-semibold bg-emerald-800 border border-emerald-600 px-2.5 py-0.5 rounded-full capitalize">
+                      Rolle: {user.role}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveProfile} className="p-6 space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
+                      Vollständiger Name
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5 flex items-center gap-1">
+                      <Camera className="w-3.5 h-3.5" /> Avatar-Bild URL
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="https://.../mein-bild.jpg"
+                      value={profileForm.avatarUrl}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, avatarUrl: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5 flex items-center gap-1">
+                      <Phone className="w-3.5 h-3.5" /> Telefonnummer
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="+49 170 1234567"
+                      value={profileForm.phone}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
+                      Handicap (optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="z.B. 18,4"
+                      value={profileForm.handicap}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, handicap: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="text-xs font-bold uppercase text-slate-500 mb-3 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+                    Rechnungs- & Wohnadresse
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="sm:col-span-3">
+                      <input
+                        type="text"
+                        placeholder="Straße & Hausnummer"
+                        value={profileForm.street}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, street: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="PLZ"
+                        value={profileForm.zip}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, zip: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        type="text"
+                        placeholder="Ort"
+                        value={profileForm.city}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, city: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingProfile}
+                    className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold px-6 py-2.5 rounded-xl text-sm flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" />
+                    {isSavingProfile ? 'Speichert...' : 'Profil speichern'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ADMIN-BEREICH (NUR FÜR ROLE ADMIN / TRAINER) */}
+        {activeTab === 'admin' && userIsAdmin && (
           <div className="space-y-6">
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
               <Database className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm text-amber-950">
-                <span className="font-bold">Backend-Architektur Vorschau (NocoDB Simulation):</span>{' '}
-                Hier siehst du, wie die beiden Hauptkalender (<strong>Ressource: Golfbude</strong>{' '}
-                und <strong>Ressource: Christoph</strong>) im Hintergrund synchronisiert werden.
-                Wird ein Training bei Christoph gebucht, blockiert das System automatisch beide
-                Tabellen.
+                <span className="font-bold">Admin-Bereich (Rollen-gesichert):</span> Nur sichtbar
+                für Accounts mit <code className="bg-amber-100 px-1 rounded">role: admin</code>{' '}
+                oder <code className="bg-amber-100 px-1 rounded">trainer</code> in NocoDB (auch
+                direkt über <code className="bg-amber-100 px-1 rounded">#admin</code> erreichbar).
               </div>
             </div>
 
             <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Kundenguthaben verwalten (NocoDB Tabelle: <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">Users</code>)
+                  Kundenguthaben verwalten
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Kunde: <strong>{user.name}</strong> ({user.membership}) • Aktuelles Guthaben:{' '}
                   <strong className="text-emerald-700">{user.balance.toFixed(2)} €</strong>
                 </p>
               </div>
-
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
@@ -1924,10 +2126,9 @@ export default function App() {
                 />
                 <button
                   onClick={() => {
-                    setUser((prev) => ({
-                      ...prev,
-                      balance: Math.max(0, prev.balance + adminUserAdjustAmount)
-                    }));
+                    const updated = { ...user, balance: Math.max(0, user.balance + adminUserAdjustAmount) };
+                    setUser(updated);
+                    saveStoredSession({ token, user: updated });
                     showToast(`Admin: ${adminUserAdjustAmount} € aufgebucht.`);
                   }}
                   className="bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
@@ -1936,10 +2137,9 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => {
-                    setUser((prev) => ({
-                      ...prev,
-                      balance: Math.max(0, prev.balance - adminUserAdjustAmount)
-                    }));
+                    const updated = { ...user, balance: Math.max(0, user.balance - adminUserAdjustAmount) };
+                    setUser(updated);
+                    saveStoredSession({ token, user: updated });
                     showToast(`Admin: ${adminUserAdjustAmount} € abgezogen.`, 'info');
                   }}
                   className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
@@ -1958,23 +2158,17 @@ export default function App() {
                     </div>
                     <h4 className="font-bold text-base">Ressource: Golfbude (Simulator)</h4>
                   </div>
-                  <span className="text-xs bg-emerald-800 px-2.5 py-1 rounded-lg">
-                    Nuki Smart Lock verbunden
-                  </span>
+                  <span className="text-xs bg-emerald-800 px-2.5 py-1 rounded-lg">Nuki aktiv</span>
                 </div>
                 <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
                   {HOURS.map((h) => {
                     const todayIso = weekDates[2].isoDate;
                     const dayBookings = bookings.filter(
-                      (b) =>
-                        b.date === todayIso &&
-                        b.hour === h &&
-                        b.resourcesBlocked.includes('golfbude')
+                      (b) => b.date === todayIso && b.hour === h && b.resourcesBlocked.includes('golfbude')
                     );
                     const grp = groupEvents.find(
                       (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
                     );
-
                     return (
                       <div key={h} className="px-5 py-2.5 flex items-center justify-between text-xs">
                         <span className="font-mono font-bold text-slate-500 w-16">
@@ -1998,9 +2192,6 @@ export default function App() {
                     );
                   })}
                 </div>
-                <div className="bg-slate-50 px-5 py-2 text-[11px] text-slate-500 border-t border-slate-200">
-                  Vorschau für {weekDates[2].dayName}, {weekDates[2].formatted}
-                </div>
               </div>
 
               <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -2011,23 +2202,17 @@ export default function App() {
                     </div>
                     <h4 className="font-bold text-base">Ressource: Christoph (Trainer)</h4>
                   </div>
-                  <span className="text-xs bg-sky-800 px-2.5 py-1 rounded-lg">
-                    Koppelt Golfbude bei Training
-                  </span>
+                  <span className="text-xs bg-sky-800 px-2.5 py-1 rounded-lg">Koppelt Golfbude</span>
                 </div>
                 <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
                   {HOURS.map((h) => {
                     const todayIso = weekDates[2].isoDate;
                     const dayBookings = bookings.filter(
-                      (b) =>
-                        b.date === todayIso &&
-                        b.hour === h &&
-                        b.resourcesBlocked.includes('christoph')
+                      (b) => b.date === todayIso && b.hour === h && b.resourcesBlocked.includes('christoph')
                     );
                     const grp = groupEvents.find(
                       (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
                     );
-
                     return (
                       <div key={h} className="px-5 py-2.5 flex items-center justify-between text-xs">
                         <span className="font-mono font-bold text-slate-500 w-16">
@@ -2048,34 +2233,27 @@ export default function App() {
                     );
                   })}
                 </div>
-                <div className="bg-slate-50 px-5 py-2 text-[11px] text-slate-500 border-t border-slate-200">
-                  Vorschau für {weekDates[2].dayName}, {weekDates[2].formatted}
-                </div>
               </div>
             </div>
           </div>
         )}
       </main>
 
+      {/* MODAL: BUCHUNG */}
       {bookingModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div className="bg-emerald-950 text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg">
-                  {bookingModal.mode === 'group'
-                    ? 'Gruppentermin buchen'
-                    : 'Zeitslot verbindlich buchen'}
+                  {bookingModal.mode === 'group' ? 'Gruppentermin buchen' : 'Zeitslot verbindlich buchen'}
                 </h3>
                 <p className="text-xs text-emerald-300">
                   {bookingModal.mode === 'group'
                     ? `${bookingModal.groupEvent.dateFormatted} • ${bookingModal.groupEvent.hour}:00 Uhr`
                     : `${bookingModal.dateObj.dayName}, ${bookingModal.dateObj.formatted} • ${String(
                         bookingModal.hour
-                      ).padStart(2, '0')}:00 – ${String(bookingModal.hour + 1).padStart(
-                        2,
-                        '0'
-                      )}:00 Uhr`}
+                      ).padStart(2, '0')}:00 – ${String(bookingModal.hour + 1).padStart(2, '0')}:00 Uhr`}
                 </p>
               </div>
               <button
@@ -2088,98 +2266,75 @@ export default function App() {
 
             <div className="p-6 space-y-5">
               {bookingModal.mode === 'slot' ? (
-                <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-2">
-                    Buchungsart wählen
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      disabled={!bookingModal.slotInfo.golfbudeFree}
-                      onClick={() => {
-                        setSelectedBookingType('golfbude');
-                        setAppliedVoucher(null);
-                      }}
-                      className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
-                        selectedBookingType === 'golfbude'
-                          ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20'
-                          : 'border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-bold text-sm text-slate-900">
-                        <span>Golfbude Simulator</span>
-                        <span className="text-emerald-700">35,00 €</span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-1">
-                        60 Min. TrackMan Simulator inkl. Nuki Türzugang
-                      </p>
-                    </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    disabled={!bookingModal.slotInfo.golfbudeFree}
+                    onClick={() => {
+                      setSelectedBookingType('golfbude');
+                      setAppliedVoucher(null);
+                    }}
+                    className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                      selectedBookingType === 'golfbude'
+                        ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold text-sm text-slate-900">
+                      <span>Golfbude Simulator</span>
+                      <span className="text-emerald-700">35,00 €</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">60 Min. TrackMan Simulator</p>
+                  </button>
 
-                    <button
-                      disabled={!bookingModal.slotInfo.christophFree}
-                      onClick={() => {
-                        setSelectedBookingType('christoph');
-                        setAppliedVoucher(null);
-                      }}
-                      className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
-                        !bookingModal.slotInfo.christophFree
-                          ? 'opacity-50 cursor-not-allowed bg-slate-100 border-slate-200'
-                          : selectedBookingType === 'christoph'
-                          ? 'border-sky-600 bg-sky-50 ring-2 ring-sky-600/20'
-                          : 'border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-bold text-sm text-slate-900">
-                        <span>Training Christoph</span>
-                        <span className="text-sky-700">85,00 €</span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {bookingModal.slotInfo.christophFree
-                          ? '60 Min. Einzeltraining inkl. Golfbude'
-                          : 'Christoph in diesem Slot nicht frei'}
-                      </p>
-                    </button>
-                  </div>
+                  <button
+                    disabled={!bookingModal.slotInfo.christophFree}
+                    onClick={() => {
+                      setSelectedBookingType('christoph');
+                      setAppliedVoucher(null);
+                    }}
+                    className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                      !bookingModal.slotInfo.christophFree
+                        ? 'opacity-50 cursor-not-allowed bg-slate-100 border-slate-200'
+                        : selectedBookingType === 'christoph'
+                        ? 'border-sky-600 bg-sky-50 ring-2 ring-sky-600/20'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold text-sm text-slate-900">
+                      <span>Training Christoph</span>
+                      <span className="text-sky-700">85,00 €</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">60 Min. inkl. Golfbude</p>
+                  </button>
                 </div>
               ) : (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
                   <div className="font-bold text-slate-900">{bookingModal.groupEvent.title}</div>
-                  <p className="text-xs text-slate-600 mt-1">
-                    {bookingModal.groupEvent.description}
-                  </p>
-                  <div className="text-xs font-semibold text-amber-900 mt-2">
-                    Dauer: {bookingModal.groupEvent.duration} Stunden • Trainer:{' '}
-                    {bookingModal.groupEvent.instructor}
-                  </div>
+                  <p className="text-xs text-slate-600 mt-1">{bookingModal.groupEvent.description}</p>
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
-                  Gutschein-Code einlösen (optional)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="z.B. GOLF20, BUDE15 oder PRO25"
-                    value={voucherInput}
-                    onChange={(e) => setVoucherInput(e.target.value)}
-                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono focus:ring-2 focus:ring-emerald-600 outline-none"
-                  />
-                  <button
-                    onClick={handleApplyVoucher}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
-                  >
-                    Anwenden
-                  </button>
-                </div>
-                {voucherError && <p className="text-xs text-red-600 mt-1">{voucherError}</p>}
-                {appliedVoucher && (
-                  <p className="text-xs text-emerald-700 font-semibold mt-1 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Gutschein "{appliedVoucher.code}" aktiv (-{appliedVoucher.value.toFixed(2)} €)
-                  </p>
-                )}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Gutschein-Code (z.B. GOLF20)"
+                  value={voucherInput}
+                  onChange={(e) => setVoucherInput(e.target.value)}
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono focus:ring-2 focus:ring-emerald-600 outline-none"
+                />
+                <button
+                  onClick={handleApplyVoucher}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                >
+                  Anwenden
+                </button>
               </div>
+              {voucherError && <p className="text-xs text-red-600">{voucherError}</p>}
+              {appliedVoucher && (
+                <p className="text-xs text-emerald-700 font-semibold">
+                  Gutschein "{appliedVoucher.code}" aktiv (-{appliedVoucher.value.toFixed(2)} €)
+                </p>
+              )}
 
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
                 <div className="flex justify-between text-slate-600">
@@ -2187,31 +2342,15 @@ export default function App() {
                   <span className="font-semibold">{user.balance.toFixed(2)} €</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Preis für diese Buchung:</span>
-                  <span className="font-bold text-slate-900">
-                    -{calculateFinalPrice().toFixed(2)} €
-                  </span>
+                  <span>Preis:</span>
+                  <span className="font-bold text-slate-900">-{calculateFinalPrice().toFixed(2)} €</span>
                 </div>
                 <div className="border-t border-slate-200 pt-2 flex justify-between font-bold">
-                  <span>Verbleibendes Guthaben:</span>
-                  <span
-                    className={
-                      user.balance - calculateFinalPrice() < 0
-                        ? 'text-red-600'
-                        : 'text-emerald-700'
-                    }
-                  >
+                  <span>Danach verfügbar:</span>
+                  <span className="text-emerald-700">
                     {(user.balance - calculateFinalPrice()).toFixed(2)} €
                   </span>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 text-xs text-slate-500 bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
-                <KeyRound className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span>
-                  Nach Buchung wird automatisch ein 6-stelliger <strong>Nuki Smart Lock PIN</strong>{' '}
-                  für den Zutritt zur Golfbude generiert.
-                </span>
               </div>
 
               {user.balance < calculateFinalPrice() ? (
@@ -2220,18 +2359,20 @@ export default function App() {
                     setBookingModal(null);
                     setActiveTab('shop');
                   }}
-                  className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  Guthaben nicht ausreichend – Jetzt aufladen
-                  <ArrowRight className="w-4 h-4" />
+                  Guthaben aufladen <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <button
                   onClick={handleConfirmBooking}
-                  className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={isSubmittingBooking}
+                  className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  Jetzt verbindlich mit Guthaben buchen ({calculateFinalPrice().toFixed(2)} €)
+                  {isSubmittingBooking
+                    ? 'Buchung wird gespeichert...'
+                    : `Verbindlich buchen (${calculateFinalPrice().toFixed(2)} €)`}
                 </button>
               )}
             </div>
@@ -2239,6 +2380,7 @@ export default function App() {
         </div>
       )}
 
+      {/* MODAL: UMBUCHEN */}
       {rescheduleModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -2254,47 +2396,29 @@ export default function App() {
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
-
             <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
-                  Neuen Tag wählen (aktuelle Ansicht)
-                </label>
-                <select
-                  value={rescheduleDayIdx}
-                  onChange={(e) => setRescheduleDayIdx(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
-                >
-                  {weekDates.map((d, idx) => (
-                    <option key={d.isoDate} value={idx}>
-                      {d.dayName}, {d.formatted}2026
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-500 mb-1.5">
-                  Neue Uhrzeit wählen
-                </label>
-                <select
-                  value={rescheduleHour}
-                  onChange={(e) => setRescheduleHour(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
-                >
-                  {HOURS.map((h) => (
-                    <option key={h} value={h}>
-                      {String(h).padStart(2, '0')}:00 – {String(h + 1).padStart(2, '0')}:00 Uhr
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
-                Hinweis: Beim Umbuchen wird dein alter Nuki-PIN deaktiviert und ein neuer
-                Türcode für das neue Zeitfenster erzeugt.
-              </div>
-
+              <select
+                value={rescheduleDayIdx}
+                onChange={(e) => setRescheduleDayIdx(Number(e.target.value))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+              >
+                {weekDates.map((d, idx) => (
+                  <option key={d.isoDate} value={idx}>
+                    {d.dayName}, {d.formatted}2026
+                  </option>
+                ))}
+              </select>
+              <select
+                value={rescheduleHour}
+                onChange={(e) => setRescheduleHour(Number(e.target.value))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+              >
+                {HOURS.map((h) => (
+                  <option key={h} value={h}>
+                    {String(h).padStart(2, '0')}:00 – {String(h + 1).padStart(2, '0')}:00 Uhr
+                  </option>
+                ))}
+              </select>
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => setRescheduleModal(null)}
@@ -2304,10 +2428,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={handleConfirmReschedule}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className="w-4 h-4" />
-                  Umbuchung speichern
+                  Speichern
                 </button>
               </div>
             </div>
