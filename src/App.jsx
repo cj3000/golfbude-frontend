@@ -497,6 +497,62 @@ export default function App() {
     setLoginError('');
     setActiveTab('calendar');
   };
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setResetError('');
+    setResetMessage('');
+    setIsResetSubmitting(true);
+
+    try {
+      const res = await fetch(`${N8N_WEBHOOK_BASE}/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim().toLowerCase() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setResetError(data.error || 'Anfrage fehlgeschlagen.');
+        return;
+      }
+      setResetMessage(
+        data.message || 'Falls ein Konto existiert, wurde ein Reset-Link versendet.'
+      );
+    } catch {
+      setResetError('Verbindung zum Server fehlgeschlagen.');
+    } finally {
+      setIsResetSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setResetError('');
+    setResetMessage('');
+    setIsResetSubmitting(true);
+
+    try {
+      const res = await fetch(`${N8N_WEBHOOK_BASE}/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, newPassword })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        setResetError(data.error || 'Link ungültig oder abgelaufen.');
+        return;
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+      setRegisterSuccess(
+        data.message || 'Passwort erfolgreich geändert. Du kannst dich jetzt einloggen.'
+      );
+      setNewPassword('');
+      setAuthMode('login');
+    } catch {
+      setResetError('Verbindung zum Server fehlgeschlagen.');
+    } finally {
+      setIsResetSubmitting(false);
+    }
+  };
 
   const authFetch = async (path, options = {}) => {
     const headers = {
