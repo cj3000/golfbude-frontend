@@ -100,7 +100,7 @@ const getWeekDates = (weekOffset = 0) => {
   return DAYS_OF_WEEK.map((dayName, idx) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + idx);
-    const isoDate = d.toISOString().split('T')[0];
+    const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const formatted = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
     return { dayName, isoDate, formatted, fullDate: d };
   });
