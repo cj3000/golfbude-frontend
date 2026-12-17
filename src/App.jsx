@@ -1059,7 +1059,7 @@ export default function App() {
 
   const userIsAdmin = canAccessAdmin(user);
 
-  // --- RENDER: LOGIN & REGISTER SCREEN ---
+    // --- RENDER: LOGIN & REGISTER SCREEN ---
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4 relative overflow-hidden">
@@ -1077,7 +1077,7 @@ export default function App() {
             </p>
           </div>
 
-          {authMode === 'login' ? (
+          {authMode === 'login' && (
             <form onSubmit={handleLogin} className="p-8 space-y-5">
               {registerSuccess && (
                 <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium rounded-xl px-3.5 py-2.5">
@@ -1122,7 +1122,7 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              
+
               <div className="text-right">
                 <button
                   type="button"
@@ -1144,7 +1144,41 @@ export default function App() {
                 </div>
               )}
 
-                        {authMode === 'forgot' && (
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="text-xs text-emerald-900">
+                  <span className="font-semibold">Sicherer Mitglieder-Login:</span> Authentifizierung
+                  über n8n & NocoDB mit verschlüsseltem JWT-Session-Token.
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogIn className="w-5 h-5" />
+                {isLoggingIn ? 'Wird angemeldet...' : 'Mit Membership einloggen'}
+              </button>
+
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setLoginError('');
+                    setRegisterError('');
+                    setRegisterSuccess('');
+                  }}
+                  className="text-xs font-semibold text-emerald-800 hover:text-emerald-600 underline cursor-pointer"
+                >
+                  Noch kein Konto? Neu registrieren
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMode === 'forgot' && (
             <form onSubmit={handleForgotPassword} className="p-8 space-y-5">
               <p className="text-xs text-slate-600">
                 Gib deine E-Mail-Adresse ein. Wir senden dir einen Link zum Zurücksetzen deines Passworts.
@@ -1204,6 +1238,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((p) => !p)}
+                  aria-label={showNewPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -1224,40 +1259,7 @@ export default function App() {
             </form>
           )}
 
-
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                <div className="text-xs text-emerald-900">
-                  <span className="font-semibold">Sicherer Mitglieder-Login:</span> Authentifizierung
-                  über n8n & NocoDB mit verschlüsseltem JWT-Session-Token.
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoggingIn}
-                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <LogIn className="w-5 h-5" />
-                {isLoggingIn ? 'Wird angemeldet...' : 'Mit Membership einloggen'}
-              </button>
-
-              <div className="text-center pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('register');
-                    setLoginError('');
-                    setRegisterError('');
-                    setRegisterSuccess('');
-                  }}
-                  className="text-xs font-semibold text-emerald-800 hover:text-emerald-600 underline cursor-pointer"
-                >
-                  Noch kein Konto? Neu registrieren
-                </button>
-              </div>
-            </form>
-          ) : (
+          {authMode === 'register' && (
             <form onSubmit={handleRegister} className="p-8 space-y-5">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -1345,6 +1347,7 @@ export default function App() {
       </div>
     );
   }
+
 
   // --- RENDER: MAIN APP ---
   return (
