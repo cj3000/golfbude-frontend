@@ -1122,6 +1122,21 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('forgot');
+                    setForgotEmail(loginEmail);
+                    setResetError('');
+                    setResetMessage('');
+                  }}
+                  className="text-xs font-medium text-emerald-800 hover:underline cursor-pointer"
+                >
+                  Passwort vergessen?
+                </button>
+              </div>
 
               {loginError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl px-3.5 py-2.5">
