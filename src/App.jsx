@@ -1144,6 +1144,87 @@ export default function App() {
                 </div>
               )}
 
+                        {authMode === 'forgot' && (
+            <form onSubmit={handleForgotPassword} className="p-8 space-y-5">
+              <p className="text-xs text-slate-600">
+                Gib deine E-Mail-Adresse ein. Wir senden dir einen Link zum Zurücksetzen deines Passworts.
+              </p>
+              <input
+                type="email"
+                required
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="max@golfclub-beispiel.de"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 outline-none text-slate-800"
+              />
+              {resetError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-3.5 py-2.5">
+                  {resetError}
+                </div>
+              )}
+              {resetMessage && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl px-3.5 py-2.5">
+                  {resetMessage}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={isResetSubmitting}
+                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl cursor-pointer"
+              >
+                {isResetSubmitting ? 'Wird gesendet...' : 'Reset-Link anfordern'}
+              </button>
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('login')}
+                  className="text-xs font-semibold text-emerald-800 underline cursor-pointer"
+                >
+                  Zurück zum Login
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMode === 'reset' && (
+            <form onSubmit={handleResetPassword} className="p-8 space-y-5">
+              <p className="text-xs text-slate-600">
+                Vergib jetzt ein neues Passwort für dein Golfbude-Konto.
+              </p>
+              <div className="relative">
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Neues Passwort (mind. 6 Zeichen)"
+                  className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 outline-none text-slate-800"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((p) => !p)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              {resetError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-3.5 py-2.5">
+                  {resetError}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={isResetSubmitting}
+                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl cursor-pointer"
+              >
+                {isResetSubmitting ? 'Speichert...' : 'Neues Passwort speichern'}
+              </button>
+            </form>
+          )}
+
+
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                 <div className="text-xs text-emerald-900">
