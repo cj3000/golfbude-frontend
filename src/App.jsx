@@ -240,6 +240,25 @@ export default function App() {
     }
   }, [isLoggedIn, user]);
 
+    // Passwort-Reset State ('login' | 'register' | 'forgot' | 'reset')
+  const [resetToken, setResetToken] = useState('');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [isResetSubmitting, setIsResetSubmitting] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get('reset_token');
+    if (t) {
+      setResetToken(t);
+      setAuthMode('reset');
+      setIsLoggedIn(false);
+    }
+  }, []);
+
   // --- CALENDAR & BOOKING STATE ---
   const [weekOffset, setWeekOffset] = useState(0);
   const [slotFilter, setSlotFilter] = useState('all');
