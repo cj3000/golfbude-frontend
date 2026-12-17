@@ -190,6 +190,46 @@ export default function App() {
     });
   }, [user]);
 
+    // Echte Buchungen aus NocoDB laden, sobald der User eingeloggt ist
+  useEffect(() => {
+    if (!isLoggedIn || !token) return;
+
+    const loadBookings = async () => {
+      try {
+        const res = await fetch(`${N8N_WEBHOOK_BASE}/bookings`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+
+        if (data?.ok && Array.isArray(data.bookings)) {
+          const formatted = data.bookings.map((b) => {
+            const dObj = new Date(`${b.date}T12:00:00`);
+            const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
+            const dayName = DAYS_OF_WEEK[dayIdx] || '';
+            const dayStr = String(dObj.getDate()).padStart(2, '0');
+            const monthStr = String(dObj.getMonth() + 1).padStart(2, '0');
+
+            return {
+              ...b,
+              dateFormatted: `${dayName}, ${dayStr}.${monthStr}.`
+            };
+          });
+          setBookings(formatted);
+        }
+      } catch (err) {
+        console.error('Buchungen konnten nicht geladen werden:', err);
+      }
+    };
+
+    loadBookings();
+  }, [isLoggedIn, token]);
+
+
   // Admin-Route über URL (?view=admin oder #admin) öffnen, sofern Rolle passt
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
