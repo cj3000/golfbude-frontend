@@ -961,26 +961,74 @@ const [isReschedulingBooking, setIsReschedulingBooking] = useState(false);
     setRescheduleDayIdx(dayIndex >= 0 ? dayIndex : 0);
   };
 
-  const handleConfirmReschedule = () => {
-    if (!rescheduleModal) return;
-    const targetDateObj = weekDates[rescheduleDayIdx];
+  const handleConfirmReschedule = async () => {
+  if (!rescheduleModal || isReschedulingBooking) return;
 
-    const conflict = bookings.some(
-      (b) =>
-        b.id !== rescheduleModal.id &&
-        b.status === 'confirmed' &&
-        b.date === targetDateObj.isoDate &&
-        b.hour === rescheduleHour &&
-        b.resourcesBlocked.some((res) => rescheduleModal.resourcesBlocked.includes(res))
+  const targetDateObj = weekDates[rescheduleDayIdx];
+  if (!targetDateObj) return;
+
+  const conflict = bookings.some(
+    (b) =>
+      b.id !== rescheduleModal.id &&
+      b.status === 'confirmed' &&
+      b.date === targetDateObj.isoDate &&
+      b.hour === rescheduleHour &&
+      b.resourcesBlocked.some((res) => rescheduleModal.resourcesBlocked.includes(res))
+  );
+
+  if (conflict) {
+    showToast(
+      'Dieser Zeitslot ist leider bereits belegt. Bitte wähle eine andere Uhrzeit.',
+      'error'
     );
+    return;
+  }
 
-    if (conflict) {
-      showToast(
-        'Dieser Zeitslot ist leider bereits belegt. Bitte wähle eine andere Uhrzeit.',
-        'error'
-      );
+  setIsReschedulingBooking(true);
+  try {
+    const res = await authFetch('/reschedule-booking', {
+      method: 'POST',
+      body: JSON.stringify({
+        bookingId: rescheduleModal.id,
+        newDate: targetDateObj.isoDate,
+        newHour: rescheduleHour
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showToast(data.error || 'Umbuchung fehlgeschlagen.', 'error');
       return;
     }
+
+    const updatedPin = data.nukiPin || generateNukiPin();
+    const updatedDate = data.newDate || targetDateObj.isoDate;
+    const updatedHour =
+      typeof data.newHour === 'number' ? data.newHour : rescheduleHour;
+
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === rescheduleModal.id
+          ? {
+              ...b,
+              date: updatedDate,
+              dateFormatted: `${targetDateObj.dayName}, ${targetDateObj.formatted}`,
+              hour: updatedHour,
+              nukiPin: updatedPin
+            }
+          : b
+      )
+    );
+
+    setRescheduleModal(null);
+    showToast(`Termin erfolgreich umgebucht! Neuer Nuki-PIN: ${updatedPin}`);
+  } catch (err) {
+    showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
+  } finally {
+    setIsReschedulingBooking(false);
+  }
+};
+
 
     const updatedPin = generateNukiPin();
     setBookings((prev) =>
