@@ -190,12 +190,7 @@ export default function App() {
     });
   }, [user]);
 
-    // Echte Buchungen aus NocoDB laden, sobald der User eingeloggt ist
-  useEffect(() => {
-    if (!isLoggedIn || !token) return;
 
-   useEffect(() => {
-  if (!isLoggedIn || !token) return;
 
   const fromIso = weekDates[0]?.isoDate;
   const toIso = weekDates[6]?.isoDate;
