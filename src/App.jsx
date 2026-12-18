@@ -194,40 +194,56 @@ export default function App() {
   useEffect(() => {
     if (!isLoggedIn || !token) return;
 
-    const loadBookings = async () => {
-      try {
-        const res = await fetch(`${N8N_WEBHOOK_BASE}/bookings`, {
+   useEffect(() => {
+  if (!isLoggedIn || !token) return;
+
+  const fromIso = weekDates[0]?.isoDate;
+  const toIso = weekDates[6]?.isoDate;
+  if (!fromIso || !toIso) return;
+
+  let cancelled = false;
+
+  const loadBookings = async () => {
+    try {
+      const res = await fetch(
+        `${N8N_WEBHOOK_BASE}/bookings?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+        {
           method: 'GET',
           headers: {
             Authorization: `Bearer ${token}`
           }
-        });
-
-        if (!res.ok) return;
-        const data = await res.json().catch(() => ({}));
-
-        if (data?.ok && Array.isArray(data.bookings)) {
-          const formatted = data.bookings.map((b) => {
-            const dObj = new Date(`${b.date}T12:00:00`);
-            const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
-            const dayName = DAYS_OF_WEEK[dayIdx] || '';
-            const dayStr = String(dObj.getDate()).padStart(2, '0');
-            const monthStr = String(dObj.getMonth() + 1).padStart(2, '0');
-
-            return {
-              ...b,
-              dateFormatted: `${dayName}, ${dayStr}.${monthStr}.`
-            };
-          });
-          setBookings(formatted);
         }
-      } catch (err) {
-        console.error('Buchungen konnten nicht geladen werden:', err);
-      }
-    };
+      );
 
-    loadBookings();
-  }, [isLoggedIn, token]);
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+
+      if (!cancelled && data?.ok && Array.isArray(data.bookings)) {
+        const formatted = data.bookings.map((b) => {
+          const dObj = new Date(`${b.date}T12:00:00`);
+          const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
+          const dayName = DAYS_OF_WEEK[dayIdx] || '';
+          const dayStr = String(dObj.getDate()).padStart(2, '0');
+          const monthStr = String(dObj.getMonth() + 1).padStart(2, '0');
+
+          return {
+            ...b,
+            dateFormatted: `${dayName}, ${dayStr}.${monthStr}.`
+          };
+        });
+        setBookings(formatted);
+      }
+    } catch (err) {
+      console.error('Buchungen konnten nicht geladen werden:', err);
+    }
+  };
+
+  loadBookings();
+  return () => {
+    cancelled = true;
+  };
+}, [isLoggedIn, token, weekDates]);
+
 
 
   // Admin-Route über URL (?view=admin oder #admin) öffnen, sofern Rolle passt
