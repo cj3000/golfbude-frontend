@@ -1006,7 +1006,14 @@ export default function App() {
   }
 };
 
-  const handleTopUpBalance = async (payAmount, creditAmount, label) => {
+  const handleTopUpBalance = async (
+  payAmount,
+  creditAmount,
+  label,
+  { skipToast = false, recordTransaction = true } = {}
+) => {
+  const endpoint = `${N8N_WEBHOOK_BASE}/topup-balance`;
+
   try {
     const res = await authFetch('/topup-balance', {
       method: 'POST',
@@ -1019,16 +1026,18 @@ export default function App() {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.ok === false) {
-      showToast(data.error || 'Guthaben konnte nicht in NocoDB gespeichert werden.', 'error');
-      return;
+      showToast(
+        data.error || `HTTP ${res.status} bei ${endpoint}`,
+        'error'
+      );
+      return null;
     }
 
     const parsedNewBalance = Number(data.newBalance);
-const newBalance =
-  Number.isFinite(parsedNewBalance) && data.newBalance !== undefined
-    ? parsedNewBalance
-    : user.balance + creditAmount;
-
+    const newBalance =
+      Number.isFinite(parsedNewBalance) && data.newBalance !== undefined
+        ? parsedNewBalance
+        : Math.max(0, user.balance + creditAmount);
 
     const updatedUser = { ...user, balance: newBalance };
     setUser(updatedUser);
@@ -1037,24 +1046,35 @@ const newBalance =
     const invoiceNum =
       data.invoice || `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    setTransactions((prev) => [
-      {
-        id: `tx_${Date.now()}`,
-        date: new Date().toLocaleDateString('de-DE'),
-        text: label,
-        amount: +creditAmount,
-        invoice: invoiceNum
-      },
-      ...prev
-    ]);
+    if (recordTransaction) {
+      setTransactions((prev) => [
+        {
+          id: `tx_${Date.now()}`,
+          date: new Date().toLocaleDateString('de-DE'),
+          text: label,
+          amount: creditAmount,
+          invoice: invoiceNum
+        },
+        ...prev
+      ]);
+    }
 
-    showToast(
-      `${creditAmount.toFixed(2)} € Guthaben aufgeladen! Rechnung ${invoiceNum} erstellt.`
-    );
+    if (!skipToast) {
+      showToast(
+        `${creditAmount.toFixed(2)} € Guthaben aufgeladen! Rechnung ${invoiceNum} erstellt.`
+      );
+    }
+
+    return updatedUser;
   } catch (err) {
-    showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
+    showToast(
+      `${err.message || 'Netzwerkfehler'} (${endpoint})`,
+      'error'
+    );
+    return null;
   }
 };
+
 
 
   const handleBuyPackage = (pkgTitle, price, creditBonus = 0) => {
