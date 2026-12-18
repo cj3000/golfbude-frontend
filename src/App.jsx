@@ -1023,10 +1023,12 @@ export default function App() {
       return;
     }
 
-    const newBalance =
-      typeof data.newBalance === 'number'
-        ? data.newBalance
-        : user.balance + creditAmount;
+    const parsedNewBalance = Number(data.newBalance);
+const newBalance =
+  Number.isFinite(parsedNewBalance) && data.newBalance !== undefined
+    ? parsedNewBalance
+    : user.balance + creditAmount;
+
 
     const updatedUser = { ...user, balance: newBalance };
     setUser(updatedUser);
