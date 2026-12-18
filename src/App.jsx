@@ -890,6 +890,7 @@ export default function App() {
   };
 
   const handleCancelBooking = async (booking) => {
+  setIsCancellingBooking(true);
   try {
     const res = await authFetch('/cancel-booking', {
       method: 'POST',
@@ -936,13 +937,17 @@ export default function App() {
       ...prev
     ]);
 
+    setCancelModal(null);
     showToast(
       `Buchung storniert. ${booking.price.toFixed(2)} € wurden deinem Guthaben gutgeschrieben.`
     );
   } catch (err) {
     showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
+  } finally {
+    setIsCancellingBooking(false);
   }
 };
+
 
 
   const handleOpenReschedule = (booking) => {
