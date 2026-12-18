@@ -889,8 +889,25 @@ export default function App() {
     );
   };
 
-  const handleCancelBooking = (booking) => {
-    const updatedUser = { ...user, balance: user.balance + booking.price };
+  const handleCancelBooking = async (booking) => {
+  try {
+    const res = await authFetch('/cancel-booking', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId: booking.id })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showToast(data.error || 'Stornierung fehlgeschlagen.', 'error');
+      return;
+    }
+
+    const updatedBalance =
+      typeof data.newBalance === 'number'
+        ? data.newBalance
+        : user.balance + booking.price;
+
+    const updatedUser = { ...user, balance: updatedBalance };
     setUser(updatedUser);
     saveStoredSession({ token, user: updatedUser });
 
@@ -898,7 +915,10 @@ export default function App() {
       setGroupEvents((prev) =>
         prev.map((ev) =>
           ev.id === booking.groupEventId
-            ? { ...ev, enrolledUserIds: ev.enrolledUserIds.filter((id) => id !== user.id) }
+            ? {
+                ...ev,
+                enrolledUserIds: ev.enrolledUserIds.filter((id) => id !== user.id)
+              }
             : ev
         )
       );
@@ -911,7 +931,7 @@ export default function App() {
         date: new Date().toLocaleDateString('de-DE'),
         text: `Storno-Erstattung: ${booking.title}`,
         amount: +booking.price,
-        invoice: 'Storno < 24h Kulanz'
+        invoice: 'Storno / NocoDB'
       },
       ...prev
     ]);
@@ -919,7 +939,11 @@ export default function App() {
     showToast(
       `Buchung storniert. ${booking.price.toFixed(2)} € wurden deinem Guthaben gutgeschrieben.`
     );
-  };
+  } catch (err) {
+    showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
+  }
+};
+
 
   const handleOpenReschedule = (booking) => {
     setRescheduleModal(booking);
