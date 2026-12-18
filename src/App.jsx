@@ -2687,3 +2687,58 @@ const [isCancellingBooking, setIsCancellingBooking] = useState(false);
     </div>
   );
 }
+{/* MODAL: STORNO BESTÄTIGEN */}
+{cancelModal && (
+  <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-red-700 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-base">Buchung wirklich stornieren?</h3>
+          <p className="text-xs text-red-100">{cancelModal.title}</p>
+        </div>
+        <button
+          onClick={() => setCancelModal(null)}
+          className="text-red-100 hover:text-white cursor-pointer"
+        >
+          <XCircle className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="p-6 space-y-4">
+        <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 text-sm space-y-1.5">
+          <div className="flex justify-between">
+            <span className="text-slate-500">Termin:</span>
+            <span className="font-semibold text-slate-900">
+              {cancelModal.dateFormatted} • {String(cancelModal.hour).padStart(2, '0')}:00 Uhr
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">Erstattung auf Guthaben:</span>
+            <span className="font-bold text-emerald-700">
+              +{cancelModal.price.toFixed(2)} €
+            </span>
+          </div>
+        </div>
+        <p className="text-xs text-slate-500">
+          Nach der Stornierung wird der Zeitslot sofort wieder freigegeben und dein Nuki-Türcode deaktiviert.
+        </p>
+        <div className="flex gap-2 pt-2">
+          <button
+            onClick={() => setCancelModal(null)}
+            disabled={isCancellingBooking}
+            className="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            Abbrechen
+          </button>
+          <button
+            onClick={() => handleCancelBooking(cancelModal)}
+            disabled={isCancellingBooking}
+            className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+            {isCancellingBooking ? 'Storniert...' : 'Ja, stornieren'}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
