@@ -106,24 +106,6 @@ const getWeekDates = (weekOffset = 0) => {
   });
 };
 
-const generateNukiPin = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-};
-
-const getInitials = (name) => {
-  if (!name) return 'GB';
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((n) => n[0]?.toUpperCase() || '')
-    .join('');
-};
-
-const [bookings, setBookings] = useState([]);
-const [viewMode, setViewMode] = useState('week'); // 'day' | '3day' | 'week'
-const [dayOffset, setDayOffset] = useState(0);
-
 const getDatesForRange = (weekOff = 0, dayOff = 0, mode = 'week') => {
   const week = getWeekDates(weekOff);
   if (mode === 'week') return week;
@@ -142,31 +124,18 @@ const getDatesForRange = (weekOff = 0, dayOff = 0, mode = 'week') => {
   });
 };
 
-const visibleDates = useMemo(
-  () => getDatesForRange(weekOffset, dayOffset, viewMode),
-  [weekOffset, dayOffset, viewMode]
-);
+const generateNukiPin = () => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
 
-
-const jumpToDate = (isoDate) => {
-  if (!isoDate) return;
-  const target = new Date(`${isoDate}T12:00:00`);
-  if (Number.isNaN(target.getTime())) return;
-
-  const now = new Date();
-  const currentDay = now.getDay();
-  const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
-  const currentMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday, 12);
-
-  const targetDay = target.getDay();
-  const targetDiffToMonday = targetDay === 0 ? -6 : 1 - targetDay;
-  const targetMonday = new Date(target.getFullYear(), target.getMonth(), target.getDate() + targetDiffToMonday, 12);
-
-  const weeksDiff = Math.round((targetMonday - currentMonday) / (7 * 24 * 60 * 60 * 1000));
-  const daysFromTargetMonday = Math.round((target - targetMonday) / (24 * 60 * 60 * 1000));
-
-  setWeekOffset(weeksDiff);
-  setDayOffset(daysFromTargetMonday);
+const getInitials = (name) => {
+  if (!name) return 'GB';
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase() || '')
+    .join('');
 };
 
 export default function App() {
@@ -249,7 +218,7 @@ export default function App() {
     }
   }, [isLoggedIn, user]);
 
-    // Passwort-Reset State ('login' | 'register' | 'forgot' | 'reset')
+  // Passwort-Reset State ('login' | 'register' | 'forgot' | 'reset')
   const [resetToken, setResetToken] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -268,12 +237,13 @@ export default function App() {
     }
   }, []);
 
-    // --- CALENDAR & BOOKING STATE ---
+  // --- CALENDAR & BOOKING STATE ---
   const [weekOffset, setWeekOffset] = useState(0);
   const [dayOffset, setDayOffset] = useState(0);
   const [viewMode, setViewMode] = useState('week'); // 'day' | '3day' | 'week'
   const [slotFilter, setSlotFilter] = useState('all');
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [bookings, setBookings] = useState([]);
 
   const visibleDates = useMemo(
     () => getDatesForRange(weekOffset, dayOffset, viewMode),
@@ -333,8 +303,6 @@ export default function App() {
       cancelled = true;
     };
   }, [isLoggedIn, token, visibleDates]);
-
-  const [bookings, setBookings] = useState([]);
 
   const [groupEvents, setGroupEvents] = useState(() => {
     const initialWeek = getWeekDates(0);
