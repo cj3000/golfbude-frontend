@@ -1586,157 +1586,313 @@ export default function App() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* TAB: KALENDER */}
-        {activeTab === 'calendar' && (
-          <div className="space-y-6">
-            <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setWeekOffset((w) => w - 1)}
-                  className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
-                  title="Vorherige Woche"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <div className="text-center min-w-[180px]">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                    {weekOffset === 0
-                      ? 'Aktuelle Woche'
-                      : weekOffset === 1
-                      ? 'Nächste Woche'
-                      : `Woche ${weekOffset > 0 ? `+${weekOffset}` : weekOffset}`}
-                  </div>
-                  <div className="text-base font-bold text-slate-900">
-                    {weekDates[0].formatted} – {weekDates[6].formatted}2026
-                  </div>
-                </div>
-                <button
-                  onClick={() => setWeekOffset((w) => w + 1)}
-                  className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
-                  title="Nächste Woche"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-                {weekOffset !== 0 && (
-                  <button
-                    onClick={() => setWeekOffset(0)}
-                    className="text-xs font-medium text-emerald-700 hover:underline px-2 cursor-pointer"
-                  >
-                    Heute
-                  </button>
-                )}
-              </div>
+        {activeTab === 'calendar' && (() => {
+          const jumpToDate = (isoDate) => {
+            if (!isoDate) return;
+            const target = new Date(`${isoDate}T12:00:00`);
+            if (Number.isNaN(target.getTime())) return;
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-400 uppercase mr-1 flex items-center gap-1">
-                  <SlidersHorizontal className="w-3.5 h-3.5" /> Filter:
-                </span>
-                {[
-                  { id: 'all', label: 'Alle Slots' },
-                  { id: 'golfbude', label: 'Nur Golfbude (35 €)' },
-                  { id: 'christoph', label: 'Training Christoph (85 €)' },
-                  { id: 'group', label: 'Gruppentermine' }
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setSlotFilter(tab.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer ${
-                      slotFilter === tab.id
-                        ? 'bg-emerald-800 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            const now = new Date();
+            const currentDay = now.getDay();
+            const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+            const currentMonday = new Date(
+              now.getFullYear(),
+              now.getMonth(),
+              now.getDate() + diffToMonday,
+              12
+            );
 
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-              <div className="overflow-x-auto">
-                <div className="min-w-[900px]">
-                  <div className="grid grid-cols-8 border-b border-slate-200 bg-slate-100/80">
-                    <div className="p-3 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-center border-r border-slate-200">
-                      Uhrzeit
+            const targetDay = target.getDay();
+            const targetDiffToMonday = targetDay === 0 ? -6 : 1 - targetDay;
+            const targetMonday = new Date(
+              target.getFullYear(),
+              target.getMonth(),
+              target.getDate() + targetDiffToMonday,
+              12
+            );
+
+            const weeksDiff = Math.round(
+              (targetMonday - currentMonday) / (7 * 24 * 60 * 60 * 1000)
+            );
+            const daysFromTargetMonday = Math.round(
+              (target - targetMonday) / (24 * 60 * 60 * 1000)
+            );
+
+            setWeekOffset(weeksDiff);
+            setDayOffset(viewMode === 'week' ? 0 : daysFromTargetMonday);
+          };
+
+          const stepRange = (direction) => {
+            const step = viewMode === 'week' ? 7 : viewMode === '3day' ? 3 : 1;
+            const base = visibleDates[0]?.fullDate || new Date();
+            const next = new Date(base);
+            next.setDate(base.getDate() + direction * step);
+            const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(
+              next.getDate()
+            ).padStart(2, '0')}`;
+            jumpToDate(iso);
+          };
+
+          const firstDay = visibleDates[0];
+          const lastDay = visibleDates[visibleDates.length - 1];
+
+          return (
+            <div className="space-y-6">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => stepRange(-1)}
+                    className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+                    title="Zurück"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <div className="text-center min-w-[180px]">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                      {viewMode === 'day'
+                        ? 'Tagesansicht'
+                        : viewMode === '3day'
+                        ? '3-Tage-Ansicht'
+                        : weekOffset === 0
+                        ? 'Aktuelle Woche'
+                        : weekOffset === 1
+                        ? 'Nächste Woche'
+                        : `Woche ${weekOffset > 0 ? `+${weekOffset}` : weekOffset}`}
                     </div>
-                    {weekDates.map((d, idx) => (
-                      <div
-                        key={d.isoDate}
-                        className={`p-3 text-center border-r last:border-r-0 border-slate-200 ${
-                          idx >= 5 ? 'bg-slate-100' : ''
+                    <div className="text-base font-bold text-slate-900">
+                      {firstDay?.isoDate === lastDay?.isoDate
+                        ? `${firstDay?.dayName}, ${firstDay?.formatted}2026`
+                        : `${firstDay?.formatted} – ${lastDay?.formatted}2026`}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => stepRange(1)}
+                    className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+                    title="Vorwärts"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+
+                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                    {[
+                      { id: 'day', label: 'Tag' },
+                      { id: '3day', label: '3 Tage' },
+                      { id: 'week', label: 'Woche' }
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() => {
+                          setViewMode(m.id);
+                          if (m.id === 'week') setDayOffset(0);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                          viewMode === m.id
+                            ? 'bg-emerald-800 text-white'
+                            : 'text-slate-700 hover:bg-slate-200'
                         }`}
                       >
-                        <div className="text-xs font-bold uppercase text-emerald-800">
-                          {d.dayName}
-                        </div>
-                        <div className="text-sm font-bold text-slate-800">{d.formatted}</div>
-                      </div>
+                        {m.label}
+                      </button>
                     ))}
                   </div>
 
-                  {HOURS.map((hour) => (
-                    <div
-                      key={hour}
-                      className="grid grid-cols-8 border-b last:border-b-0 border-slate-100"
+                  <label className="relative inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <CalendarIcon className="w-4 h-4 text-emerald-700" />
+                    <span>Datum</span>
+                    <input
+                      type="date"
+                      value={firstDay?.isoDate || ''}
+                      onChange={(e) => jumpToDate(e.target.value)}
+                      className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                    />
+                  </label>
+
+                  {(weekOffset !== 0 || dayOffset !== 0) && (
+                    <button
+                      onClick={() => {
+                        setWeekOffset(0);
+                        setDayOffset(0);
+                      }}
+                      className="text-xs font-medium text-emerald-700 hover:underline px-2 cursor-pointer"
                     >
-                      <div className="p-2.5 text-xs font-semibold text-slate-500 flex items-center justify-center bg-slate-50/70 border-r border-slate-200">
-                        {String(hour).padStart(2, '0')}:00
+                      Heute
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-400 uppercase mr-1 flex items-center gap-1">
+                    <SlidersHorizontal className="w-3.5 h-3.5" /> Filter:
+                  </span>
+                  {[
+                    { id: 'all', label: 'Alle Slots' },
+                    { id: 'golfbude', label: 'Nur Golfbude (35 €)' },
+                    { id: 'christoph', label: 'Training Christoph (85 €)' },
+                    { id: 'group', label: 'Gruppentermine' }
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setSlotFilter(tab.id)}
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer ${
+                        slotFilter === tab.id
+                          ? 'bg-emerald-800 text-white shadow-sm'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <div className={viewMode === 'week' ? 'min-w-[900px]' : 'min-w-[540px]'}>
+                    <div
+                      className="grid border-b border-slate-200 bg-slate-100/80"
+                      style={{
+                        gridTemplateColumns: `84px repeat(${visibleDates.length}, minmax(120px, 1fr))`
+                      }}
+                    >
+                      <div className="p-3 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-center border-r border-slate-200">
+                        Uhrzeit
                       </div>
-
-                      {weekDates.map((dateObj) => {
-                        const info = getSlotStatus(dateObj.isoDate, hour);
-                        const showAsFilteredOut =
-                          (slotFilter === 'golfbude' && !info.golfbudeFree && info.status !== 'own_booking') ||
-                          (slotFilter === 'christoph' && !info.christophFree && info.status !== 'own_booking') ||
-                          (slotFilter === 'group' && info.status !== 'group');
-
-                        if (showAsFilteredOut) {
-                          return (
-                            <div
-                              key={dateObj.isoDate}
-                              className="p-1.5 border-r last:border-r-0 border-slate-100 bg-slate-50/40 min-h-[64px]"
-                            >
-                              <div className="w-full h-full rounded-lg bg-slate-100/50"></div>
+                      {visibleDates.map((d) => {
+                        const isWeekend =
+                          d.fullDate?.getDay() === 0 || d.fullDate?.getDay() === 6;
+                        return (
+                          <div
+                            key={d.isoDate}
+                            className={`p-3 text-center border-r last:border-r-0 border-slate-200 ${
+                              isWeekend ? 'bg-slate-100' : ''
+                            }`}
+                          >
+                            <div className="text-xs font-bold uppercase text-emerald-800">
+                              {d.dayName}
                             </div>
-                          );
-                        }
+                            <div className="text-sm font-bold text-slate-800">{d.formatted}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
 
-                        if (info.status === 'own_booking') {
-                          return (
-                            <div
-                              key={dateObj.isoDate}
-                              className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
-                            >
-                              <button
-                                onClick={() => setActiveTab('bookings')}
-                                className="w-full h-full rounded-lg bg-emerald-800 text-white p-2 text-left shadow-sm hover:bg-emerald-700 transition flex flex-col justify-between cursor-pointer"
+                    {HOURS.map((hour) => (
+                      <div
+                        key={hour}
+                        className="grid border-b last:border-b-0 border-slate-100"
+                        style={{
+                          gridTemplateColumns: `84px repeat(${visibleDates.length}, minmax(120px, 1fr))`
+                        }}
+                      >
+                        <div className="p-2.5 text-xs font-semibold text-slate-500 flex items-center justify-center bg-slate-50/70 border-r border-slate-200">
+                          {String(hour).padStart(2, '0')}:00
+                        </div>
+
+                        {visibleDates.map((dateObj) => {
+                          const info = getSlotStatus(dateObj.isoDate, hour);
+                          const showAsFilteredOut =
+                            (slotFilter === 'golfbude' &&
+                              !info.golfbudeFree &&
+                              info.status !== 'own_booking') ||
+                            (slotFilter === 'christoph' &&
+                              !info.christophFree &&
+                              info.status !== 'own_booking') ||
+                            (slotFilter === 'group' && info.status !== 'group');
+
+                          if (showAsFilteredOut) {
+                            return (
+                              <div
+                                key={dateObj.isoDate}
+                                className="p-1.5 border-r last:border-r-0 border-slate-100 bg-slate-50/40 min-h-[64px]"
                               >
-                                <div className="text-[11px] font-bold leading-tight line-clamp-1">
-                                  {info.booking.type === 'christoph'
-                                    ? 'Dein Training'
-                                    : 'Deine Golfbude'}
-                                </div>
-                                <div className="flex items-center gap-1 text-[10px] text-emerald-200 font-mono">
-                                  <KeyRound className="w-3 h-3" />
-                                  {info.booking.nukiPin}
-                                </div>
-                              </button>
-                            </div>
-                          );
-                        }
+                                <div className="w-full h-full rounded-lg bg-slate-100/50"></div>
+                              </div>
+                            );
+                          }
 
-                        if (info.status === 'group') {
-                          const ev = info.groupEvent;
-                          const freeSpots = ev.maxSpots - ev.enrolledUserIds.length;
-                          if (!info.isStartHour) {
+                          if (info.status === 'own_booking') {
                             return (
                               <div
                                 key={dateObj.isoDate}
                                 className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
                               >
-                                <div className="w-full h-full rounded-lg bg-amber-50 border border-dashed border-amber-300 flex items-center justify-center text-[10px] text-amber-700 font-medium">
-                                  ↑ {ev.title} (läuft)
+                                <button
+                                  onClick={() => setActiveTab('bookings')}
+                                  className="w-full h-full rounded-lg bg-emerald-800 text-white p-2 text-left shadow-sm hover:bg-emerald-700 transition flex flex-col justify-between cursor-pointer"
+                                >
+                                  <div className="text-[11px] font-bold leading-tight line-clamp-1">
+                                    {info.booking.type === 'christoph'
+                                      ? 'Dein Training'
+                                      : 'Deine Golfbude'}
+                                  </div>
+                                  <div className="flex items-center gap-1 text-[10px] text-emerald-200 font-mono">
+                                    <KeyRound className="w-3 h-3" />
+                                    {info.booking.nukiPin}
+                                  </div>
+                                </button>
+                              </div>
+                            );
+                          }
+
+                          if (info.status === 'group') {
+                            const ev = info.groupEvent;
+                            const freeSpots = ev.maxSpots - ev.enrolledUserIds.length;
+                            if (!info.isStartHour) {
+                              return (
+                                <div
+                                  key={dateObj.isoDate}
+                                  className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                                >
+                                  <div className="w-full h-full rounded-lg bg-amber-50 border border-dashed border-amber-300 flex items-center justify-center text-[10px] text-amber-700 font-medium">
+                                    ↑ {ev.title} (läuft)
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div
+                                key={dateObj.isoDate}
+                                className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                              >
+                                <button
+                                  onClick={() => openGroupBookingModal(ev)}
+                                  className={`w-full h-full rounded-lg p-2 text-left border transition flex flex-col justify-between cursor-pointer ${
+                                    info.isUserEnrolled
+                                      ? 'bg-emerald-700 text-white border-emerald-600'
+                                      : info.isFull
+                                      ? 'bg-slate-200 text-slate-500 border-slate-300 cursor-not-allowed'
+                                      : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300 shadow-xs'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 flex items-center gap-0.5">
+                                      <Users className="w-3 h-3" /> Gruppe
+                                    </span>
+                                    <span className="text-[10px] font-bold">
+                                      {info.isUserEnrolled
+                                        ? 'Gebucht'
+                                        : `${freeSpots}/${ev.maxSpots} frei`}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] font-bold leading-tight line-clamp-1">
+                                    {ev.title}
+                                  </div>
+                                </button>
+                              </div>
+                            );
+                          }
+
+                          if (info.status === 'booked') {
+                            return (
+                              <div
+                                key={dateObj.isoDate}
+                                className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
+                              >
+                                <div className="w-full h-full rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-[11px] text-slate-400 font-medium select-none">
+                                  Belegt
                                 </div>
                               </div>
                             );
@@ -1748,143 +1904,108 @@ export default function App() {
                               className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
                             >
                               <button
-                                onClick={() => openGroupBookingModal(ev)}
-                                className={`w-full h-full rounded-lg p-2 text-left border transition flex flex-col justify-between cursor-pointer ${
-                                  info.isUserEnrolled
-                                    ? 'bg-emerald-700 text-white border-emerald-600'
-                                    : info.isFull
-                                    ? 'bg-slate-200 text-slate-500 border-slate-300 cursor-not-allowed'
-                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300 shadow-xs'
+                                onClick={() => openSlotBookingModal(dateObj, hour, info)}
+                                className={`w-full h-full rounded-lg p-1.5 border text-left transition flex flex-col justify-between cursor-pointer group ${
+                                  info.christophFree
+                                    ? 'bg-gradient-to-br from-emerald-50 to-sky-50 hover:from-emerald-100 hover:to-sky-100 border-emerald-300'
+                                    : 'bg-emerald-50/80 hover:bg-emerald-100 border-emerald-200'
                                 }`}
                               >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 flex items-center gap-0.5">
-                                    <Users className="w-3 h-3" /> Gruppe
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[10px] font-bold text-emerald-800">
+                                    Golfbude
                                   </span>
-                                  <span className="text-[10px] font-bold">
-                                    {info.isUserEnrolled
-                                      ? 'Gebucht'
-                                      : `${freeSpots}/${ev.maxSpots} frei`}
+                                  <span className="text-[10px] font-semibold text-emerald-700">
+                                    35€
                                   </span>
                                 </div>
-                                <div className="text-[11px] font-bold leading-tight line-clamp-1">
-                                  {ev.title}
-                                </div>
+                                {info.christophFree ? (
+                                  <div className="flex items-center justify-between bg-sky-600/10 text-sky-900 rounded px-1 py-0.5 mt-1">
+                                    <span className="text-[10px] font-bold flex items-center gap-0.5">
+                                      <User className="w-2.5 h-2.5" /> +Christoph
+                                    </span>
+                                    <span className="text-[10px] font-bold">85€</span>
+                                  </div>
+                                ) : (
+                                  <div className="text-[9px] text-slate-400 mt-1">Nur Simulator</div>
+                                )}
                               </button>
                             </div>
                           );
-                        }
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
-                        if (info.status === 'booked') {
-                          return (
-                            <div
-                              key={dateObj.isoDate}
-                              className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
-                            >
-                              <div className="w-full h-full rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-[11px] text-slate-400 font-medium select-none">
-                                Belegt
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <div
-                            key={dateObj.isoDate}
-                            className="p-1.5 border-r last:border-r-0 border-slate-100 min-h-[64px]"
-                          >
-                            <button
-                              onClick={() => openSlotBookingModal(dateObj, hour, info)}
-                              className={`w-full h-full rounded-lg p-1.5 border text-left transition flex flex-col justify-between cursor-pointer group ${
-                                info.christophFree
-                                  ? 'bg-gradient-to-br from-emerald-50 to-sky-50 hover:from-emerald-100 hover:to-sky-100 border-emerald-300'
-                                  : 'bg-emerald-50/80 hover:bg-emerald-100 border-emerald-200'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-emerald-800">
-                                  Golfbude
-                                </span>
-                                <span className="text-[10px] font-semibold text-emerald-700">
-                                  35€
-                                </span>
-                              </div>
-                              {info.christophFree ? (
-                                <div className="flex items-center justify-between bg-sky-600/10 text-sky-900 rounded px-1 py-0.5 mt-1">
-                                  <span className="text-[10px] font-bold flex items-center gap-0.5">
-                                    <User className="w-2.5 h-2.5" /> +Christoph
-                                  </span>
-                                  <span className="text-[10px] font-bold">85€</span>
-                                </div>
-                              ) : (
-                                <div className="text-[9px] text-slate-400 mt-1">Nur Simulator</div>
-                              )}
-                            </button>
+              <div className="pt-2">
+                <h3 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-amber-600" />
+                  Kommende Gruppentermine & Workshops
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {groupEvents.map((ev) => {
+                    const isEnrolled = ev.enrolledUserIds.includes(user.id);
+                    const spotsLeft = ev.maxSpots - ev.enrolledUserIds.length;
+                    return (
+                      <div
+                        key={ev.id}
+                        className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                              {ev.dateFormatted} • {ev.hour}:00 Uhr
+                            </span>
+                            <span className="text-sm font-bold text-emerald-800">
+                              {ev.price.toFixed(2)} €
+                            </span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  ))}
+                          <h4 className="font-bold text-slate-900 text-base">{ev.title}</h4>
+                          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                            {ev.description}
+                          </p>
+                        </div>
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <div className="text-xs font-medium text-slate-600">
+                            Trainer: <span className="font-semibold">{ev.instructor}</span> •{' '}
+                            <span
+                              className={
+                                spotsLeft <= 2
+                                  ? 'text-amber-600 font-bold'
+                                  : 'text-emerald-700'
+                              }
+                            >
+                              {spotsLeft} von {ev.maxSpots} Plätzen frei
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => openGroupBookingModal(ev)}
+                            disabled={isEnrolled || spotsLeft === 0}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                              isEnrolled
+                                ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                                : spotsLeft === 0
+                                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                : 'bg-emerald-800 hover:bg-emerald-700 text-white'
+                            }`}
+                          >
+                            {isEnrolled
+                              ? 'Angemeldet ✓'
+                              : spotsLeft === 0
+                              ? 'Ausgebucht'
+                              : 'Platz buchen'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-
-            <div className="pt-2">
-              <h3 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
-                <Users className="w-5 h-5 text-amber-600" />
-                Kommende Gruppentermine & Workshops
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {groupEvents.map((ev) => {
-                  const isEnrolled = ev.enrolledUserIds.includes(user.id);
-                  const spotsLeft = ev.maxSpots - ev.enrolledUserIds.length;
-                  return (
-                    <div
-                      key={ev.id}
-                      className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
-                            {ev.dateFormatted} • {ev.hour}:00 Uhr
-                          </span>
-                          <span className="text-sm font-bold text-emerald-800">
-                            {ev.price.toFixed(2)} €
-                          </span>
-                        </div>
-                        <h4 className="font-bold text-slate-900 text-base">{ev.title}</h4>
-                        <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                          {ev.description}
-                        </p>
-                      </div>
-                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <div className="text-xs font-medium text-slate-600">
-                          Trainer: <span className="font-semibold">{ev.instructor}</span> •{' '}
-                          <span className={spotsLeft <= 2 ? 'text-amber-600 font-bold' : 'text-emerald-700'}>
-                            {spotsLeft} von {ev.maxSpots} Plätzen frei
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => openGroupBookingModal(ev)}
-                          disabled={isEnrolled || spotsLeft === 0}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            isEnrolled
-                              ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                              : spotsLeft === 0
-                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                              : 'bg-emerald-800 hover:bg-emerald-700 text-white'
-                          }`}
-                        >
-                          {isEnrolled ? 'Angemeldet ✓' : spotsLeft === 0 ? 'Ausgebucht' : 'Platz buchen'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* TAB: MEINE BUCHUNGEN */}
         {activeTab === 'bookings' && (
@@ -2020,7 +2141,7 @@ export default function App() {
                               Umbuchen
                             </button>
                           )}
-                                                    <button
+                          <button
                             onClick={() => setCancelModal(booking)}
                             className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                           >
@@ -2446,7 +2567,7 @@ export default function App() {
                 </div>
                 <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
                   {HOURS.map((h) => {
-                    const todayIso = weekDates[2].isoDate;
+                    const todayIso = visibleDates[2]?.isoDate || visibleDates[0]?.isoDate || weekDates[2]?.isoDate;
                     const dayBookings = bookings.filter(
                       (b) => b.date === todayIso && b.hour === h && b.resourcesBlocked.includes('golfbude')
                     );
@@ -2490,7 +2611,7 @@ export default function App() {
                 </div>
                 <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
                   {HOURS.map((h) => {
-                    const todayIso = weekDates[2].isoDate;
+                    const todayIso = visibleDates[2]?.isoDate || visibleDates[0]?.isoDate || weekDates[2]?.isoDate;
                     const dayBookings = bookings.filter(
                       (b) => b.date === todayIso && b.hour === h && b.resourcesBlocked.includes('christoph')
                     );
@@ -2522,6 +2643,7 @@ export default function App() {
           </div>
         )}
       </main>
+
 
       {/* MODAL: BUCHUNG */}
       {bookingModal && (
