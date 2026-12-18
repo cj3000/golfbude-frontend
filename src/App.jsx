@@ -268,19 +268,27 @@ export default function App() {
     }
   }, []);
 
-  // --- CALENDAR & BOOKING STATE ---
+    // --- CALENDAR & BOOKING STATE ---
   const [weekOffset, setWeekOffset] = useState(0);
+  const [dayOffset, setDayOffset] = useState(0);
+  const [viewMode, setViewMode] = useState('week'); // 'day' | '3day' | 'week'
   const [slotFilter, setSlotFilter] = useState('all');
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
 
-    const weekDates = useMemo(() => getWeekDates(weekOffset), [weekOffset]);
+  const visibleDates = useMemo(
+    () => getDatesForRange(weekOffset, dayOffset, viewMode),
+    [weekOffset, dayOffset, viewMode]
+  );
 
-  // Echte Buchungen aus NocoDB laden (abhängig von Login & aktueller Woche)
+  // Kompatibilitäts-Alias, falls ältere Stellen noch weekDates lesen
+  const weekDates = useMemo(() => getWeekDates(weekOffset), [weekOffset]);
+
+  // Echte Buchungen aus NocoDB laden (abhängig von Login & sichtbarem Zeitraum)
   useEffect(() => {
-    if (!isLoggedIn || !token) return;
+    if (!isLoggedIn || !token || !visibleDates.length) return;
 
-    const fromIso = weekDates[0]?.isoDate;
-    const toIso = weekDates[6]?.isoDate;
+    const fromIso = visibleDates[0]?.isoDate;
+    const toIso = visibleDates[visibleDates.length - 1]?.isoDate;
     if (!fromIso || !toIso) return;
 
     let cancelled = false;
@@ -324,70 +332,9 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [isLoggedIn, token, weekDates]);
+  }, [isLoggedIn, token, visibleDates]);
 
-
-  const [bookings, setBookings] = useState(() => {
-    const initialWeek = getWeekDates(0);
-    return [
-      {
-        id: 'bk_001',
-        userId: 'usr_101',
-        userName: 'Max Mustermann',
-        type: 'christoph',
-        title: 'Einzeltraining mit Christoph (inkl. Golfbude)',
-        date: initialWeek[2].isoDate,
-        dateFormatted: `${initialWeek[2].dayName}, ${initialWeek[2].formatted}`,
-        hour: 16,
-        price: 85,
-        nukiPin: '482910',
-        status: 'confirmed',
-        resourcesBlocked: ['golfbude', 'christoph']
-      },
-      {
-        id: 'bk_002',
-        userId: 'usr_999',
-        userName: 'Anna Weber',
-        type: 'golfbude',
-        title: 'Golfbude Simulator',
-        date: initialWeek[0].isoDate,
-        dateFormatted: `${initialWeek[0].dayName}, ${initialWeek[0].formatted}`,
-        hour: 11,
-        price: 35,
-        nukiPin: '910384',
-        status: 'confirmed',
-        resourcesBlocked: ['golfbude']
-      },
-      {
-        id: 'bk_003',
-        userId: 'usr_888',
-        userName: 'Thomas Klein',
-        type: 'christoph',
-        title: 'Einzeltraining mit Christoph',
-        date: initialWeek[1].isoDate,
-        dateFormatted: `${initialWeek[1].dayName}, ${initialWeek[1].formatted}`,
-        hour: 14,
-        price: 85,
-        nukiPin: '774120',
-        status: 'confirmed',
-        resourcesBlocked: ['golfbude', 'christoph']
-      },
-      {
-        id: 'bk_004',
-        userId: 'usr_777',
-        userName: 'Extern / Turniervorbereitung',
-        type: 'christoph_only',
-        title: 'Christoph Auswärtstermin',
-        date: initialWeek[3].isoDate,
-        dateFormatted: `${initialWeek[3].dayName}, ${initialWeek[3].formatted}`,
-        hour: 10,
-        price: 0,
-        nukiPin: null,
-        status: 'confirmed',
-        resourcesBlocked: ['christoph']
-      }
-    ];
-  });
+  const [bookings, setBookings] = useState([]);
 
   const [groupEvents, setGroupEvents] = useState(() => {
     const initialWeek = getWeekDates(0);
@@ -457,8 +404,8 @@ export default function App() {
 
   const [rescheduleModal, setRescheduleModal] = useState(null);
   const [cancelModal, setCancelModal] = useState(null);
-const [isCancellingBooking, setIsCancellingBooking] = useState(false);
-const [isReschedulingBooking, setIsReschedulingBooking] = useState(false);
+  const [isCancellingBooking, setIsCancellingBooking] = useState(false);
+  const [isReschedulingBooking, setIsReschedulingBooking] = useState(false);
 
   const [rescheduleHour, setRescheduleHour] = useState(12);
   const [rescheduleDayIdx, setRescheduleDayIdx] = useState(0);
@@ -474,6 +421,7 @@ const [isReschedulingBooking, setIsReschedulingBooking] = useState(false);
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   };
+
 
   // --- AUTH HANDLERS ---
   const handleLogin = async (e) => {
