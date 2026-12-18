@@ -2684,9 +2684,7 @@ const [isCancellingBooking, setIsCancellingBooking] = useState(false);
           </div>
         </div>
       )}
-    </div>
-  );
-}
+
 {/* MODAL: STORNO BESTÄTIGEN */}
 {cancelModal && (
   <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -2742,3 +2740,6 @@ const [isCancellingBooking, setIsCancellingBooking] = useState(false);
     </div>
   </div>
 )}
+          </div>
+  );
+}
