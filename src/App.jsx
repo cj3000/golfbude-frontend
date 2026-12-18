@@ -1006,11 +1006,35 @@ export default function App() {
   }
 };
 
-  const handleTopUpBalance = (payAmount, creditAmount, label) => {
-    const updatedUser = { ...user, balance: user.balance + creditAmount };
+  const handleTopUpBalance = async (payAmount, creditAmount, label) => {
+  try {
+    const res = await authFetch('/topup-balance', {
+      method: 'POST',
+      body: JSON.stringify({
+        payAmount,
+        creditAmount,
+        label
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showToast(data.error || 'Guthaben konnte nicht in NocoDB gespeichert werden.', 'error');
+      return;
+    }
+
+    const newBalance =
+      typeof data.newBalance === 'number'
+        ? data.newBalance
+        : user.balance + creditAmount;
+
+    const updatedUser = { ...user, balance: newBalance };
     setUser(updatedUser);
     saveStoredSession({ token, user: updatedUser });
-    const invoiceNum = `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const invoiceNum =
+      data.invoice || `RE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
     setTransactions((prev) => [
       {
         id: `tx_${Date.now()}`,
@@ -1021,8 +1045,15 @@ export default function App() {
       },
       ...prev
     ]);
-    showToast(`${creditAmount.toFixed(2)} € Guthaben aufgeladen! Rechnung ${invoiceNum} erstellt.`);
-  };
+
+    showToast(
+      `${creditAmount.toFixed(2)} € Guthaben aufgeladen! Rechnung ${invoiceNum} erstellt.`
+    );
+  } catch (err) {
+    showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
+  }
+};
+
 
   const handleBuyPackage = (pkgTitle, price, creditBonus = 0) => {
     const updatedUser = {
