@@ -1029,26 +1029,6 @@ const [isReschedulingBooking, setIsReschedulingBooking] = useState(false);
   }
 };
 
-
-    const updatedPin = generateNukiPin();
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === rescheduleModal.id
-          ? {
-              ...b,
-              date: targetDateObj.isoDate,
-              dateFormatted: `${targetDateObj.dayName}, ${targetDateObj.formatted}`,
-              hour: rescheduleHour,
-              nukiPin: updatedPin
-            }
-          : b
-      )
-    );
-
-    setRescheduleModal(null);
-    showToast(`Termin erfolgreich umgebucht! Neuer Nuki-PIN: ${updatedPin}`);
-  };
-
   const handleTopUpBalance = (payAmount, creditAmount, label) => {
     const updatedUser = { ...user, balance: user.balance + creditAmount };
     setUser(updatedUser);
