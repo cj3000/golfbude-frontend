@@ -2722,12 +2722,14 @@ const [isReschedulingBooking, setIsReschedulingBooking] = useState(false);
                   Abbrechen
                 </button>
                 <button
-                  onClick={handleConfirmReschedule}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  Speichern
-                </button>
+  onClick={handleConfirmReschedule}
+  disabled={isReschedulingBooking}
+  className="flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+>
+  <RefreshCw className={`w-4 h-4 ${isReschedulingBooking ? 'animate-spin' : ''}`} />
+  {isReschedulingBooking ? 'Speichert...' : 'Speichern'}
+</button>
+
               </div>
             </div>
           </div>
