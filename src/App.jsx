@@ -120,6 +120,55 @@ const getInitials = (name) => {
     .join('');
 };
 
+const [bookings, setBookings] = useState([]);
+const [viewMode, setViewMode] = useState('week'); // 'day' | '3day' | 'week'
+const [dayOffset, setDayOffset] = useState(0);
+
+const getDatesForRange = (weekOff = 0, dayOff = 0, mode = 'week') => {
+  const week = getWeekDates(weekOff);
+  if (mode === 'week') return week;
+
+  const baseDate = new Date(`${week[0].isoDate}T12:00:00`);
+  baseDate.setDate(baseDate.getDate() + dayOff);
+
+  const count = mode === '3day' ? 3 : 1;
+  return Array.from({ length: count }, (_, idx) => {
+    const d = new Date(baseDate);
+    d.setDate(baseDate.getDate() + idx);
+    const dayIdx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+    const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const formatted = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+    return { dayName: DAYS_OF_WEEK[dayIdx], isoDate, formatted, fullDate: d };
+  });
+};
+
+const visibleDates = useMemo(
+  () => getDatesForRange(weekOffset, dayOffset, viewMode),
+  [weekOffset, dayOffset, viewMode]
+);
+
+
+const jumpToDate = (isoDate) => {
+  if (!isoDate) return;
+  const target = new Date(`${isoDate}T12:00:00`);
+  if (Number.isNaN(target.getTime())) return;
+
+  const now = new Date();
+  const currentDay = now.getDay();
+  const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+  const currentMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday, 12);
+
+  const targetDay = target.getDay();
+  const targetDiffToMonday = targetDay === 0 ? -6 : 1 - targetDay;
+  const targetMonday = new Date(target.getFullYear(), target.getMonth(), target.getDate() + targetDiffToMonday, 12);
+
+  const weeksDiff = Math.round((targetMonday - currentMonday) / (7 * 24 * 60 * 60 * 1000));
+  const daysFromTargetMonday = Math.round((target - targetMonday) / (24 * 60 * 60 * 1000));
+
+  setWeekOffset(weeksDiff);
+  setDayOffset(daysFromTargetMonday);
+};
+
 export default function App() {
   // --- AUTH & USER STATE ---
   const initialSession = useMemo(() => loadStoredSession(), []);
