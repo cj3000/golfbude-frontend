@@ -1982,8 +1982,8 @@ const [isCancellingBooking, setIsCancellingBooking] = useState(false);
                               Umbuchen
                             </button>
                           )}
-                          <button
-                            onClick={() => handleCancelBooking(booking)}
+                                                    <button
+                            onClick={() => setCancelModal(booking)}
                             className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
