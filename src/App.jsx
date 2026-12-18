@@ -395,6 +395,9 @@ export default function App() {
   const [voucherError, setVoucherError] = useState('');
 
   const [rescheduleModal, setRescheduleModal] = useState(null);
+  const [cancelModal, setCancelModal] = useState(null);
+const [isCancellingBooking, setIsCancellingBooking] = useState(false);
+
   const [rescheduleHour, setRescheduleHour] = useState(12);
   const [rescheduleDayIdx, setRescheduleDayIdx] = useState(0);
 
