@@ -638,7 +638,7 @@ export default function App() {
     }
   };
 
-  // --- AVAILABILITY LOGIC ---
+   // --- AVAILABILITY LOGIC ---
   const getSlotStatus = (isoDate, hour) => {
     const groupEvent = groupEvents.find(
       (ev) => ev.date === isoDate && hour >= ev.hour && hour < ev.hour + ev.duration
@@ -661,12 +661,18 @@ export default function App() {
       (b) => b.status === 'confirmed' && b.date === isoDate && b.hour === hour
     );
 
-    const golfbudeBlocked = activeBookings.some((b) => b.resourcesBlocked.includes('golfbude'));
-    const christophBlocked = activeBookings.some((b) => b.resourcesBlocked.includes('christoph'));
+    const golfbudeBlocked = activeBookings.some((b) =>
+      (b.resourcesBlocked || []).includes('golfbude')
+    );
+    const christophBlocked = activeBookings.some((b) =>
+      (b.resourcesBlocked || []).includes('christoph')
+    );
     const userOwnBooking = activeBookings.find((b) => b.userId === user.id);
 
     const golfbudeFree = !golfbudeBlocked;
-    const christophTrainingFree = !golfbudeBlocked && !christophBlocked;
+    const christophTrainingFree = winterMode
+      ? !golfbudeBlocked && !christophBlocked
+      : !christophBlocked;
 
     if (userOwnBooking) {
       return {
@@ -691,6 +697,7 @@ export default function App() {
       christophFree: christophTrainingFree
     };
   };
+
 
   // --- BOOKING & SHOP HANDLERS ---
   const openSlotBookingModal = (dateObj, hour, slotInfo) => {
