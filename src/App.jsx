@@ -1680,7 +1680,7 @@ const ui = isProMode
 
         {/* Profil & Logout bleiben unverändert dahinter */}
 
-
+ </div>
 
           <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 pt-1 border-t border-emerald-900/80">
             <button
