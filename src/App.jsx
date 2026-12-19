@@ -719,6 +719,28 @@ export default function App() {
     setAppliedVoucher(found);
   };
 
+  const getWalletForBooking = (mode, bookingType) => {
+  if (mode === 'group') {
+    return {
+      key: 'creditsGroup',
+      label: 'Kurs-Guthaben',
+      amount: Number(user.creditsGroup || 0)
+    };
+  }
+  if (bookingType === 'christoph') {
+    return {
+      key: 'creditsLessons',
+      label: 'Training-Guthaben',
+      amount: Number(user.creditsLessons || 0)
+    };
+  }
+  return {
+    key: 'creditsSim',
+    label: 'Simulator-Guthaben',
+    amount: Number(user.creditsSim || 0)
+  };
+};
+
   const calculateFinalPrice = () => {
     if (!bookingModal) return 0;
     const basePrice =
