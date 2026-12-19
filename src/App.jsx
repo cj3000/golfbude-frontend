@@ -1612,7 +1612,7 @@ export default function App() {
         </div>
       )}
 
-     <header className={`${ui.headerBg} text-white shadow-lg sticky top-0 z-30 transition-colors`}>
+    <header className={`${ui.headerBg} text-white shadow-lg sticky top-0 z-30 transition-colors`}>
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div className="flex flex-wrap items-center justify-between py-3.5 gap-4">
       <div className="flex items-center gap-3">
@@ -1677,80 +1677,114 @@ export default function App() {
           </button>
         </div>
 
-        {/* Profil & Logout bleiben unverändert dahinter */}
-
- </div>
-
-          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 pt-1 border-t border-emerald-900/80">
-            <button
-              onClick={() => setActiveTab('calendar')}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
-                activeTab === 'calendar'
-                  ? 'border-emerald-400 text-white bg-emerald-900/40'
-                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
-              }`}
-            >
-              <CalendarIcon className="w-4 h-4" />
-              Wochenansicht (Buchen)
-            </button>
-
-            <button
-              onClick={() => setActiveTab('bookings')}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
-                activeTab === 'bookings'
-                  ? 'border-emerald-400 text-white bg-emerald-900/40'
-                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
-              }`}
-            >
-              <KeyRound className="w-4 h-4" />
-              Meine Buchungen & Nuki
-              {myBookings.length > 0 && (
-                <span className="bg-emerald-500 text-emerald-950 text-xs font-bold px-2 py-0.5 rounded-full">
-                  {myBookings.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('shop')}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
-                activeTab === 'shop'
-                  ? 'border-emerald-400 text-white bg-emerald-900/40'
-                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
-              }`}
-            >
-              <ShoppingBag className="w-4 h-4" />
-              Shop
-            </button>
-
-            <button
-              onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
-                activeTab === 'profile'
-                  ? 'border-emerald-400 text-white bg-emerald-900/40'
-                  : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
-              }`}
-            >
-              <User className="w-4 h-4" />
-              Mein Profil
-            </button>
-
-            {userIsAdmin && (
-              <button
-                onClick={() => setActiveTab('admin')}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ml-auto ${
-                  activeTab === 'admin'
-                    ? 'border-amber-400 text-amber-300 bg-emerald-900/40'
-                    : 'border-transparent text-emerald-400/80 hover:text-amber-200'
-                }`}
-              >
-                <Database className="w-4 h-4" />
-                Admin-Bereich
-              </button>
+        {/* Profil & Logout */}
+        <div className="hidden md:flex items-center gap-3 pl-2 border-l border-emerald-800">
+          <button
+            onClick={() => setActiveTab('profile')}
+            className="flex items-center gap-2.5 text-right hover:opacity-90 cursor-pointer"
+            title="Profil öffnen"
+          >
+            <div>
+              <div className="text-sm font-semibold">{user.name}</div>
+              <div className="inline-flex items-center gap-1 text-[11px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-medium">
+                <Sparkles className="w-3 h-3" />
+                {user.membership}
+              </div>
+            </div>
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                className="w-9 h-9 rounded-full object-cover border border-emerald-500/50"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-emerald-700 border border-emerald-500/50 flex items-center justify-center text-xs font-bold text-emerald-100">
+                {getInitials(user.name)}
+              </div>
             )}
-          </nav>
+          </button>
+          <button
+            onClick={handleLogout}
+            title="Abmelden"
+            className="p-2 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-emerald-300 hover:text-white transition cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
-      </header>
+      </div>
+    </div>
+
+    <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 pt-1 border-t border-emerald-900/80">
+      <button
+        onClick={() => setActiveTab('calendar')}
+        className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+          activeTab === 'calendar'
+            ? 'border-emerald-400 text-white bg-emerald-900/40'
+            : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+        }`}
+      >
+        <CalendarIcon className="w-4 h-4" />
+        Wochenansicht (Buchen)
+      </button>
+
+      <button
+        onClick={() => setActiveTab('bookings')}
+        className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+          activeTab === 'bookings'
+            ? 'border-emerald-400 text-white bg-emerald-900/40'
+            : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+        }`}
+      >
+        <KeyRound className="w-4 h-4" />
+        Meine Buchungen & Nuki
+        {myBookings.length > 0 && (
+          <span className="bg-emerald-500 text-emerald-950 text-xs font-bold px-2 py-0.5 rounded-full">
+            {myBookings.length}
+          </span>
+        )}
+      </button>
+
+      <button
+        onClick={() => setActiveTab('shop')}
+        className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+          activeTab === 'shop'
+            ? 'border-emerald-400 text-white bg-emerald-900/40'
+            : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+        }`}
+      >
+        <ShoppingBag className="w-4 h-4" />
+        Shop
+      </button>
+
+      <button
+        onClick={() => setActiveTab('profile')}
+        className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ${
+          activeTab === 'profile'
+            ? 'border-emerald-400 text-white bg-emerald-900/40'
+            : 'border-transparent text-emerald-300 hover:text-white hover:bg-emerald-900/20'
+        }`}
+      >
+        <User className="w-4 h-4" />
+        Mein Profil
+      </button>
+
+      {userIsAdmin && (
+        <button
+          onClick={() => setActiveTab('admin')}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer ml-auto ${
+            activeTab === 'admin'
+              ? 'border-amber-400 text-amber-300 bg-emerald-900/40'
+              : 'border-transparent text-emerald-400/80 hover:text-amber-200'
+          }`}
+        >
+          <Database className="w-4 h-4" />
+          Admin-Bereich
+        </button>
+      )}
+    </nav>
+  </div>
+</header>
+
 
            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* TAB: KALENDER */}
