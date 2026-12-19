@@ -286,7 +286,9 @@ const ui = isProMode
   const [weekOffset, setWeekOffset] = useState(0);
   const [dayOffset, setDayOffset] = useState(0);
   const [viewMode, setViewMode] = useState('week'); // 'day' | '3day' | 'week'
-  const [slotFilter, setSlotFilter] = useState('all');
+  const [slotFilter, setSlotFilter] = useState(() =>
+  getAppMode() === 'pro' ? 'christoph' : 'golfbude'
+);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
   const [bookings, setBookings] = useState([]);
 
