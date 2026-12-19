@@ -2666,7 +2666,7 @@ const ui = isProMode
           </div>
         )}
 
-        {/* TAB: ADMIN-BEREICH (NUR FÜR ROLE ADMIN / TRAINER) */}
+               {/* TAB: ADMIN-BEREICH (NUR FÜR ROLE ADMIN / TRAINER) */}
         {activeTab === 'admin' && userIsAdmin && (
           <div className="space-y-6">
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
@@ -2678,6 +2678,34 @@ const ui = isProMode
                 direkt über <code className="bg-amber-100 px-1 rounded">#admin</code> erreichbar).
               </div>
             </div>
+
+            {/* NEU: Winter-Modus Schalter (Ressourcen-Kopplung) */}
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Winter-Modus (Ressourcen-Kopplung)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {winterMode
+                    ? 'Aktiv: Training mit Christoph blockiert automatisch auch die Golfbude.'
+                    : 'Inaktiv (Sommer): Training & Golfbude laufen unabhängig voneinander.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWinterMode((prev) => !prev)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  winterMode
+                    ? 'bg-sky-700 hover:bg-sky-600 text-white'
+                    : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                }`}
+              >
+                {winterMode ? 'Winter: AN (Kopplung aktiv)' : 'Sommer: AUS (Getrennt)'}
+              </button>
+            </div>
+
+            {/* Danach folgt unverändert: Kundenguthaben verwalten */}
+
 
             <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
