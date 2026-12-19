@@ -1569,46 +1569,42 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-5">
-  <div className="bg-emerald-900/90 border border-emerald-700/70 rounded-xl px-3.5 py-2 flex items-center gap-3">
-    <div className="flex items-center gap-3 text-xs">
-      <div>
-        <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
-          Simulator
-        </div>
-        <div className="font-bold text-white">
-          {Number(user.creditsSim || 0).toFixed(2).replace('.', ',')} €
-        </div>
-      </div>
-      <div className="border-l border-emerald-700 pl-3">
-        <div className="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
-          Training
-        </div>
-        <div className="font-bold text-white">
-          {Number(user.creditsLessons || 0).toFixed(2).replace('.', ',')} €
-        </div>
-      </div>
-      <div className="border-l border-emerald-700 pl-3">
-        <div className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
-          Kurse
-        </div>
-        <div className="font-bold text-white">
-          {Number(user.creditsGroup || 0).toFixed(2).replace('.', ',')} €
-        </div>
-      </div>
-    </div>
-    <button
-      onClick={() => setActiveTab('shop')}
-      className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer shadow-sm"
-    >
-      <Plus className="w-3.5 h-3.5" />
-      <span>Aufladen</span>
-    </button>
-  </div>
-
-  {/* Profil- und Logout-Button bleiben unverändert */}
-</div>
-
+                        <div className="flex items-center gap-3 sm:gap-5">
+              <div className="bg-emerald-900/90 border border-emerald-700/70 rounded-xl px-3.5 py-2 flex items-center gap-3">
+                <div className="flex items-center gap-3 text-xs">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
+                      Simulator
+                    </div>
+                    <div className="font-bold text-white">
+                      {Number(user.creditsSim || 0).toFixed(2).replace('.', ',')} €
+                    </div>
+                  </div>
+                  <div className="border-l border-emerald-700 pl-3">
+                    <div className="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
+                      Training
+                    </div>
+                    <div className="font-bold text-white">
+                      {Number(user.creditsLessons || 0).toFixed(2).replace('.', ',')} €
+                    </div>
+                  </div>
+                  <div className="border-l border-emerald-700 pl-3">
+                    <div className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+                      Kurse
+                    </div>
+                    <div className="font-bold text-white">
+                      {Number(user.creditsGroup || 0).toFixed(2).replace('.', ',')} €
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveTab('shop')}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer shadow-sm"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Aufladen</span>
+                </button>
+              </div>
 
               <div className="hidden md:flex items-center gap-3 pl-2 border-l border-emerald-800">
                 <button
@@ -1645,6 +1641,7 @@ export default function App() {
               </div>
             </div>
           </div>
+
 
           <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 pt-1 border-t border-emerald-900/80">
             <button
