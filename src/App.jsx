@@ -789,10 +789,15 @@ export default function App() {
     return Math.max(0, basePrice - discount);
   };
 
-  const handleConfirmBooking = async () => {
+   const handleConfirmBooking = async () => {
     const finalPrice = calculateFinalPrice();
-    if (user.balance < finalPrice) {
-      showToast('Nicht genügend Guthaben! Bitte lade zuerst dein Guthaben auf.', 'error');
+    const activeWallet = getWalletForBooking(bookingModal.mode, selectedBookingType);
+
+    if (activeWallet.amount < finalPrice) {
+      showToast(
+        `Nicht genügend ${activeWallet.label}! (${activeWallet.amount.toFixed(2)} € verfügbar, ${finalPrice.toFixed(2)} € benötigt).`,
+        'error'
+      );
       return;
     }
 
@@ -830,11 +835,12 @@ export default function App() {
 
     let serverBookingId = `bk_${Date.now()}`;
     let serverPin = generateNukiPin();
-    let serverBalance = user.balance - finalPrice;
     let syncedToServer = false;
 
+    const endpoint = bookingModal.mode === 'group' ? '/book-group-event' : '/create-booking';
+
     try {
-      const res = await authFetch('/create-booking', {
+      const res = await authFetch(endpoint, {
         method: 'POST',
         body: JSON.stringify(payload)
       });
@@ -842,9 +848,30 @@ export default function App() {
       if (res.ok && data.ok) {
         serverBookingId = data.bookingId || serverBookingId;
         serverPin = data.nukiPin || serverPin;
-        if (typeof data.newBalance === 'number') {
-          serverBalance = data.newBalance;
-        }
+        const updatedUser = {
+          ...user,
+          balance: typeof data.newBalance === 'number' ? data.newBalance : user.balance,
+          creditsSim:
+            typeof data.newCreditsSim === 'number'
+              ? data.newCreditsSim
+              : bookingModal.mode === 'slot' && selectedBookingType === 'golfbude'
+              ? Math.max(0, user.creditsSim - finalPrice)
+              : user.creditsSim,
+          creditsLessons:
+            typeof data.newCreditsLessons === 'number'
+              ? data.newCreditsLessons
+              : bookingModal.mode === 'slot' && selectedBookingType === 'christoph'
+              ? Math.max(0, user.creditsLessons - finalPrice)
+              : user.creditsLessons,
+          creditsGroup:
+            typeof data.newCreditsGroup === 'number'
+              ? data.newCreditsGroup
+              : bookingModal.mode === 'group'
+              ? Math.max(0, user.creditsGroup - finalPrice)
+              : user.creditsGroup
+        };
+        setUser(updatedUser);
+        saveStoredSession({ token, user: updatedUser });
         syncedToServer = true;
       } else if (!res.ok && res.status !== 404) {
         showToast(data.error || 'Buchung fehlgeschlagen.', 'error');
@@ -915,10 +942,6 @@ export default function App() {
       ...prev
     ]);
 
-    const updatedUser = { ...user, balance: serverBalance };
-    setUser(updatedUser);
-    saveStoredSession({ token, user: updatedUser });
-
     if (appliedVoucher) {
       setVouchers((prev) =>
         prev.map((v) => (v.code === appliedVoucher.code ? { ...v, used: true } : v))
@@ -933,6 +956,7 @@ export default function App() {
       }`
     );
   };
+
 
   const handleCancelBooking = async (booking) => {
   setIsCancellingBooking(true);
