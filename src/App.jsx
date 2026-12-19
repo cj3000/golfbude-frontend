@@ -165,20 +165,24 @@ export default function App() {
   const [isRegistering, setIsRegistering] = useState(false);
 
   const normalizeUser = (u = {}) => ({
-    id: u.id,
-    name: u.name || u.email || 'Mitglied',
-    email: u.email || '',
-    membership: u.membership || 'Member',
-    balance: Number(u.credits ?? u.balance ?? 0),
-    role: u.role || 'member',
-    avatarUrl: u.avatarUrl || u.avatar_url || '',
-    phone: u.phone || '',
-    street: u.street || '',
-    zip: u.zip || '',
-    city: u.city || '',
-    handicap: u.handicap || '',
-    packages: u.packages || ['1x TrackMan Analyse frei']
-  });
+  id: u.id,
+  name: u.name || u.email || 'Mitglied',
+  email: u.email || '',
+  membership: u.membership || 'Member',
+  balance: Number(u.credits ?? u.balance ?? 0), // Universal (falls weiter genutzt)
+  creditsSim: Number(u.credits_sim ?? u.creditsSim ?? 0),
+  creditsLessons: Number(u.credits_lessons ?? u.creditsLessons ?? 0),
+  creditsGroup: Number(u.credits_group ?? u.creditsGroup ?? 0),
+  role: u.role || 'member',
+  avatarUrl: u.avatarUrl || u.avatar_url || '',
+  phone: u.phone || '',
+  street: u.street || '',
+  zip: u.zip || '',
+  city: u.city || '',
+  handicap: u.handicap || '',
+  packages: u.packages || ['1x TrackMan Analyse frei']
+});
+
 
   const [user, setUser] = useState(() =>
     initialSession?.user ? normalizeUser(initialSession.user) : normalizeUser({})
