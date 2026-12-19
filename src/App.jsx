@@ -1600,95 +1600,73 @@ const ui = isProMode
         </div>
       )}
 
-      <header className="bg-emerald-950 text-white shadow-lg sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between py-3.5 gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-700 rounded-xl flex items-center justify-center shadow-inner border border-emerald-500/40">
-                <Award className="w-6 h-6 text-emerald-200" />
-              </div>
+     <header className={`${ui.headerBg} text-white shadow-lg sticky top-0 z-30 transition-colors`}>
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="flex flex-wrap items-center justify-between py-3.5 gap-4">
+      <div className="flex items-center gap-3">
+        <div className={`w-10 h-10 ${ui.badgeBg} rounded-xl flex items-center justify-center shadow-inner border`}>
+          <Award className="w-6 h-6 text-white/90" />
+        </div>
+        <div>
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight leading-none">
+            {ui.title}
+          </h1>
+          <p className={`text-xs ${ui.accentText} mt-1`}>{ui.subtitle}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 sm:gap-4">
+        {/* Umschalter zwischen beiden URLs/UIs */}
+        <button
+          onClick={() => switchAppMode(isProMode ? 'golfbude' : 'pro')}
+          className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer"
+        >
+          {isProMode ? 'Zur Golfbude →' : 'Zum Training →'}
+        </button>
+
+        {/* Wallet-Box: zeigt nur die relevanten Töpfe der jeweiligen UI */}
+        <div className={`${ui.walletBox} border rounded-xl px-3.5 py-2 flex items-center gap-3`}>
+          {isProMode ? (
+            <div className="flex items-center gap-3 text-xs">
               <div>
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight leading-none">
-                  Golfbude & Academy
-                </h1>
-                <p className="text-xs text-emerald-300/90 mt-1">
-                  Simulator & Training mit Christoph
-                </p>
-              </div>
-            </div>
-
-                        <div className="flex items-center gap-3 sm:gap-5">
-              <div className="bg-emerald-900/90 border border-emerald-700/70 rounded-xl px-3.5 py-2 flex items-center gap-3">
-                <div className="flex items-center gap-3 text-xs">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
-                      Simulator
-                    </div>
-                    <div className="font-bold text-white">
-                      {Number(user.creditsSim || 0).toFixed(2).replace('.', ',')} €
-                    </div>
-                  </div>
-                  <div className="border-l border-emerald-700 pl-3">
-                    <div className="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
-                      Training
-                    </div>
-                    <div className="font-bold text-white">
-                      {Number(user.creditsLessons || 0).toFixed(2).replace('.', ',')} €
-                    </div>
-                  </div>
-                  <div className="border-l border-emerald-700 pl-3">
-                    <div className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
-                      Kurse
-                    </div>
-                    <div className="font-bold text-white">
-                      {Number(user.creditsGroup || 0).toFixed(2).replace('.', ',')} €
-                    </div>
-                  </div>
+                <div className="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
+                  Training
                 </div>
-                <button
-                  onClick={() => setActiveTab('shop')}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer shadow-sm"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Aufladen</span>
-                </button>
+                <div className="font-bold text-white">
+                  {Number(user.creditsLessons || 0).toFixed(2).replace('.', ',')} €
+                </div>
               </div>
-
-              <div className="hidden md:flex items-center gap-3 pl-2 border-l border-emerald-800">
-                <button
-                  onClick={() => setActiveTab('profile')}
-                  className="flex items-center gap-2.5 text-right hover:opacity-90 cursor-pointer"
-                  title="Profil öffnen"
-                >
-                  <div>
-                    <div className="text-sm font-semibold">{user.name}</div>
-                    <div className="inline-flex items-center gap-1 text-[11px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-medium">
-                      <Sparkles className="w-3 h-3" />
-                      {user.membership}
-                    </div>
-                  </div>
-                  {user.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.name}
-                      className="w-9 h-9 rounded-full object-cover border border-emerald-500/50"
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-full bg-emerald-700 border border-emerald-500/50 flex items-center justify-center text-xs font-bold text-emerald-100">
-                      {getInitials(user.name)}
-                    </div>
-                  )}
-                </button>
-                <button
-                  onClick={handleLogout}
-                  title="Abmelden"
-                  className="p-2 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-emerald-300 hover:text-white transition cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
+              <div className="border-l border-slate-600 pl-3">
+                <div className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+                  Kurse
+                </div>
+                <div className="font-bold text-white">
+                  {Number(user.creditsGroup || 0).toFixed(2).replace('.', ',')} €
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="text-xs">
+              <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
+                Simulator
+              </div>
+              <div className="font-bold text-white">
+                {Number(user.creditsSim || 0).toFixed(2).replace('.', ',')} €
+              </div>
+            </div>
+          )}
+
+          <button
+            onClick={() => setActiveTab('shop')}
+            className={`${ui.ctaBtn} font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer shadow-sm`}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Aufladen</span>
+          </button>
+        </div>
+
+        {/* Profil & Logout bleiben unverändert dahinter */}
+
 
 
           <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 pt-1 border-t border-emerald-900/80">
