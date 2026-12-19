@@ -2730,7 +2730,7 @@ export default function App() {
       </main>
 
 
-      {/* MODAL: BUCHUNG */}
+            {/* MODAL: BUCHUNG */}
       {bookingModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -2827,49 +2827,58 @@ export default function App() {
                 </p>
               )}
 
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
-                <div className="flex justify-between text-slate-600">
-                  <span>Aktuelles Guthaben:</span>
-                  <span className="font-semibold">{user.balance.toFixed(2)} €</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Preis:</span>
-                  <span className="font-bold text-slate-900">-{calculateFinalPrice().toFixed(2)} €</span>
-                </div>
-                <div className="border-t border-slate-200 pt-2 flex justify-between font-bold">
-                  <span>Danach verfügbar:</span>
-                  <span className="text-emerald-700">
-                    {(user.balance - calculateFinalPrice()).toFixed(2)} €
-                  </span>
-                </div>
-              </div>
+              {(() => {
+                const wallet = getWalletForBooking(bookingModal.mode, selectedBookingType);
+                const price = calculateFinalPrice();
+                return (
+                  <>
+                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
+                      <div className="flex justify-between text-slate-600">
+                        <span>Aktuelles {wallet.label}:</span>
+                        <span className="font-semibold">{wallet.amount.toFixed(2)} €</span>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <span>Preis:</span>
+                        <span className="font-bold text-slate-900">-{price.toFixed(2)} €</span>
+                      </div>
+                      <div className="border-t border-slate-200 pt-2 flex justify-between font-bold">
+                        <span>Danach verfügbar:</span>
+                        <span className={wallet.amount >= price ? 'text-emerald-700' : 'text-red-600'}>
+                          {(wallet.amount - price).toFixed(2)} €
+                        </span>
+                      </div>
+                    </div>
 
-              {user.balance < calculateFinalPrice() ? (
-                <button
-                  onClick={() => {
-                    setBookingModal(null);
-                    setActiveTab('shop');
-                  }}
-                  className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  Guthaben aufladen <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  onClick={handleConfirmBooking}
-                  disabled={isSubmittingBooking}
-                  className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-5 h-5" />
-                  {isSubmittingBooking
-                    ? 'Buchung wird gespeichert...'
-                    : `Verbindlich buchen (${calculateFinalPrice().toFixed(2)} €)`}
-                </button>
-              )}
+                    {wallet.amount < price ? (
+                      <button
+                        onClick={() => {
+                          setBookingModal(null);
+                          setActiveTab('shop');
+                        }}
+                        className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {wallet.label} aufladen <ArrowRight className="w-4 h-4" />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={handleConfirmBooking}
+                        disabled={isSubmittingBooking}
+                        className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-5 h-5" />
+                        {isSubmittingBooking
+                          ? 'Buchung wird gespeichert...'
+                          : `Verbindlich buchen (${price.toFixed(2)} €)`}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
       )}
+
 
       {/* MODAL: UMBUCHEN */}
       {rescheduleModal && (
