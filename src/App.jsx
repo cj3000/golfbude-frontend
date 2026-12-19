@@ -152,46 +152,45 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(
     Boolean(initialSession?.token && initialSession?.user)
   );
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  
+  
+    const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [activeTab, setActiveTab] = useState('calendar'); // 'calendar' | 'bookings' | 'shop' | 'profile' | 'admin'
   const [appMode, setAppMode] = useState(() => getAppMode());
-const [winterMode, setWinterMode] = useState(true);
-const isProMode = appMode === 'pro';
+  const [winterMode, setWinterMode] = useState(true); // true = Winter (Pro blockiert Golfbude mit)
 
-const [appMode, setAppMode] = useState(() => getAppMode());
-const [winterMode, setWinterMode] = useState(true); // true = Winter (Pro blockiert Golfbude mit)
+  const isProMode = appMode === 'pro';
 
-const isProMode = appMode === 'pro';
+  // Beim Wechsel direkt URL + Standard-Filter anpassen (ohne Reload)
+  const switchAppMode = (nextMode) => {
+    setAppMode(nextMode);
+    setSlotFilter(nextMode === 'pro' ? 'christoph' : 'golfbude');
+    const url = new URL(window.location.href);
+    url.searchParams.set('mode', nextMode);
+    window.history.replaceState({}, '', url.toString());
+  };
 
-// Beim Wechsel direkt URL + Standard-Filter anpassen (ohne Reload)
-const switchAppMode = (nextMode) => {
-  setAppMode(nextMode);
-  setSlotFilter(nextMode === 'pro' ? 'christoph' : 'golfbude');
-  const url = new URL(window.location.href);
-  url.searchParams.set('mode', nextMode);
-  window.history.replaceState({}, '', url.toString());
-};
+  // Farb- & Text-Konfiguration je nach UI
+  const ui = isProMode
+    ? {
+        title: 'Golf Academy',
+        subtitle: 'Einzeltraining & Gruppenkurse mit Christoph',
+        headerBg: 'bg-slate-900',
+        badgeBg: 'bg-sky-700 border-sky-500/40',
+        accentText: 'text-sky-300',
+        walletBox: 'bg-slate-800/90 border-slate-700',
+        ctaBtn: 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+      }
+    : {
+        title: 'Golfbude Simulator',
+        subtitle: 'TrackMan Indoor Golf • 24/7 buchen',
+        headerBg: 'bg-emerald-950',
+        badgeBg: 'bg-emerald-700 border-emerald-500/40',
+        accentText: 'text-emerald-300',
+        walletBox: 'bg-emerald-900/90 border-emerald-700/70',
+        ctaBtn: 'bg-emerald-500 hover:bg-emerald-400 text-emerald-950'
+      };
 
-// Farb- & Text-Konfiguration je nach UI
-const ui = isProMode
-  ? {
-      title: 'Golf Academy',
-      subtitle: 'Einzeltraining & Gruppenkurse mit Christoph',
-      headerBg: 'bg-slate-900',
-      badgeBg: 'bg-sky-700 border-sky-500/40',
-      accentText: 'text-sky-300',
-      walletBox: 'bg-slate-800/90 border-slate-700',
-      ctaBtn: 'bg-sky-500 hover:bg-sky-400 text-slate-950'
-    }
-  : {
-      title: 'Golfbude Simulator',
-      subtitle: 'TrackMan Indoor Golf • 24/7 buchen',
-      headerBg: 'bg-emerald-950',
-      badgeBg: 'bg-emerald-700 border-emerald-500/40',
-      accentText: 'text-emerald-300',
-      walletBox: 'bg-emerald-900/90 border-emerald-700/70',
-      ctaBtn: 'bg-emerald-500 hover:bg-emerald-400 text-emerald-950'
-    };
 
   // Login State
   const [loginEmail, setLoginEmail] = useState('');
