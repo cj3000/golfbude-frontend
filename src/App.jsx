@@ -154,6 +154,10 @@ export default function App() {
   );
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [activeTab, setActiveTab] = useState('calendar'); // 'calendar' | 'bookings' | 'shop' | 'profile' | 'admin'
+  const [appMode, setAppMode] = useState(() => getAppMode());
+const [winterMode, setWinterMode] = useState(true);
+const isProMode = appMode === 'pro';
+
 const [appMode, setAppMode] = useState(() => getAppMode());
 const [winterMode, setWinterMode] = useState(true); // true = Winter (Pro blockiert Golfbude mit)
 
