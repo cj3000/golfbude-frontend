@@ -80,6 +80,13 @@ function canAccessAdmin(user) {
   return role === 'admin' || role === 'trainer' || role.includes('admin');
 }
 
+function getAppMode() {
+  const path = window.location.pathname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  if (path.includes('/pro') || params.get('mode') === 'pro') return 'pro';
+  return 'golfbude';
+}
+
 // --- INITIAL MOCK DATA & CONFIGURATION ---
 
 const DAYS_OF_WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
