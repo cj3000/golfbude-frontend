@@ -803,42 +803,42 @@ export default function App() {
 
     setIsSubmittingBooking(true);
 
-    const payload =
-      bookingModal.mode === 'slot'
-        ? {
-            mode: 'slot',
-            type: selectedBookingType,
-            title:
-              selectedBookingType === 'christoph'
+      const payload =
+    bookingModal.mode === 'slot'
+      ? {
+          mode: 'slot',
+          type: selectedBookingType,
+          title:
+            selectedBookingType === 'christoph'
+              ? winterMode
                 ? 'Einzeltraining mit Christoph (inkl. Golfbude)'
-                : 'Golfbude Simulator (Freies Training)',
-            date: bookingModal.dateObj.isoDate,
-            hour: bookingModal.hour,
-            duration: 1,
-            price: finalPrice,
-            voucherCode: appliedVoucher?.code || null,
-            resourcesBlocked:
-           selectedBookingType === 'christoph'
-    ? winterMode
-      ? ['golfbude', 'christoph']
-      : ['christoph']
-    : ['golfbude']
+                : 'Einzeltraining mit Christoph'
+              : 'Golfbude Simulator (Freies Training)',
+          date: bookingModal.dateObj.isoDate,
+          hour: bookingModal.hour,
+          duration: 1,
+          price: finalPrice,
+          voucherCode: appliedVoucher?.code || null,
+          resourcesBlocked:
+            selectedBookingType === 'christoph'
+              ? winterMode
+                ? ['golfbude', 'christoph']
+                : ['christoph']
+              : ['golfbude']
+        }
+      : {
+          mode: 'group',
+          groupEventId: bookingModal.groupEvent.id,
+          type: 'group',
+          title: `Gruppe: ${bookingModal.groupEvent.title}`,
+          date: bookingModal.groupEvent.date,
+          hour: bookingModal.groupEvent.hour,
+          duration: bookingModal.groupEvent.duration,
+          price: finalPrice,
+          voucherCode: appliedVoucher?.code || null,
+          resourcesBlocked: winterMode ? ['golfbude', 'christoph'] : ['christoph']
+        };
 
-
-          
-          }
-        : {
-            mode: 'group',
-            groupEventId: bookingModal.groupEvent.id,
-            type: 'group',
-            title: `Gruppe: ${bookingModal.groupEvent.title}`,
-            date: bookingModal.groupEvent.date,
-            hour: bookingModal.groupEvent.hour,
-            duration: bookingModal.groupEvent.duration,
-            price: finalPrice,
-            voucherCode: appliedVoucher?.code || null,
-            resourcesBlocked: ['golfbude', 'christoph']
-          };
 
     let serverBookingId = `bk_${Date.now()}`;
     let serverPin = generateNukiPin();
