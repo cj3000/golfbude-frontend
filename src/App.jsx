@@ -818,7 +818,14 @@ export default function App() {
             price: finalPrice,
             voucherCode: appliedVoucher?.code || null,
             resourcesBlocked:
-              selectedBookingType === 'christoph' ? ['golfbude', 'christoph'] : ['golfbude']
+           selectedBookingType === 'christoph'
+    ? winterMode
+      ? ['golfbude', 'christoph']
+      : ['christoph']
+    : ['golfbude']
+
+
+          
           }
         : {
             mode: 'group',
