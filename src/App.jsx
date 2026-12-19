@@ -308,6 +308,44 @@ export default function App() {
     };
   }, [isLoggedIn, token, visibleDates]);
 
+  useEffect(() => {
+  if (!isLoggedIn || !token) return;
+  let cancelled = false;
+
+  const loadGroupEvents = async () => {
+    try {
+      const res = await fetch(`${N8N_WEBHOOK_BASE}/group-events`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      if (!cancelled && data?.ok && Array.isArray(data.groupEvents)) {
+        const formatted = data.groupEvents.map((ev) => {
+          const dObj = new Date(`${ev.date}T12:00:00`);
+          const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
+          const dayName = DAYS_OF_WEEK[dayIdx] || '';
+          const dayStr = String(dObj.getDate()).padStart(2, '0');
+          const monthStr = String(dObj.getMonth() + 1).padStart(2, '0');
+          return {
+            ...ev,
+            dateFormatted: `${dayName}, ${dayStr}.${monthStr}.`
+          };
+        });
+        setGroupEvents(formatted);
+      }
+    } catch (err) {
+      console.error('Gruppentermine konnten nicht geladen werden:', err);
+    }
+  };
+
+  loadGroupEvents();
+  return () => {
+    cancelled = true;
+  };
+}, [isLoggedIn, token]);
+
+  
   const [groupEvents, setGroupEvents] = useState(() => {
     const initialWeek = getWeekDates(0);
     return [
