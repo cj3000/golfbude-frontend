@@ -472,6 +472,10 @@ export default function App() {
   const [customVoucherScope, setCustomVoucherScope] = useState('all');
   const [customVoucherAmount, setCustomVoucherAmount] = useState(50);
   const [adminUserAdjustAmount, setAdminUserAdjustAmount] = useState(50);
+const [topupScope, setTopupScope] = useState(() =>
+  getAppMode() === 'pro' ? 'lessons' : 'sim'
+); // 'sim' | 'lessons' | 'group'
+const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'lessons' | 'group'
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
