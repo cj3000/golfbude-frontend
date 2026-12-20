@@ -1164,7 +1164,7 @@ const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'les
   payAmount,
   creditAmount,
   label,
-  { skipToast = false, recordTransaction = true } = {}
+  { skipToast = false, recordTransaction = true, scope = topupScope } = {}
 ) => {
   const endpoint = `${N8N_WEBHOOK_BASE}/topup-balance`;
 
@@ -1174,26 +1174,45 @@ const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'les
       body: JSON.stringify({
         payAmount,
         creditAmount,
-        label
+        label,
+        walletScope: scope
       })
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.ok === false) {
-      showToast(
-        data.error || `HTTP ${res.status} bei ${endpoint}`,
-        'error'
-      );
+      showToast(data.error || `HTTP ${res.status} bei ${endpoint}`, 'error');
       return null;
     }
 
-    const parsedNewBalance = Number(data.newBalance);
-    const newBalance =
-      Number.isFinite(parsedNewBalance) && data.newBalance !== undefined
-        ? parsedNewBalance
-        : Math.max(0, user.balance + creditAmount);
+    const fallbackSim =
+      scope === 'sim'
+        ? Math.max(0, Number(user.creditsSim || 0) + creditAmount)
+        : Number(user.creditsSim || 0);
+    const fallbackLessons =
+      scope === 'lessons'
+        ? Math.max(0, Number(user.creditsLessons || 0) + creditAmount)
+        : Number(user.creditsLessons || 0);
+    const fallbackGroup =
+      scope === 'group'
+        ? Math.max(0, Number(user.creditsGroup || 0) + creditAmount)
+        : Number(user.creditsGroup || 0);
 
-    const updatedUser = { ...user, balance: newBalance };
+    const updatedUser = {
+      ...user,
+      balance: typeof data.newBalance === 'number' ? data.newBalance : user.balance,
+      creditsSim:
+        typeof data.newCreditsSim === 'number' ? data.newCreditsSim : fallbackSim,
+      creditsLessons:
+        typeof data.newCreditsLessons === 'number'
+          ? data.newCreditsLessons
+          : fallbackLessons,
+      creditsGroup:
+        typeof data.newCreditsGroup === 'number'
+          ? data.newCreditsGroup
+          : fallbackGroup
+    };
+
     setUser(updatedUser);
     saveStoredSession({ token, user: updatedUser });
 
@@ -1214,20 +1233,24 @@ const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'les
     }
 
     if (!skipToast) {
+      const scopeLabel =
+        scope === 'lessons'
+          ? 'Training'
+          : scope === 'group'
+          ? 'Kurse'
+          : 'Simulator';
       showToast(
-        `${creditAmount.toFixed(2)} € Guthaben aufgeladen! Rechnung ${invoiceNum} erstellt.`
+        `${creditAmount.toFixed(2)} € ${scopeLabel}-Guthaben aktualisiert! Beleg ${invoiceNum}`
       );
     }
 
     return updatedUser;
   } catch (err) {
-    showToast(
-      `${err.message || 'Netzwerkfehler'} (${endpoint})`,
-      'error'
-    );
+    showToast(`${err.message || 'Netzwerkfehler'} (${endpoint})`, 'error');
     return null;
   }
 };
+
 
 
 
