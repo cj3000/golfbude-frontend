@@ -162,13 +162,15 @@ export default function App() {
   const isProMode = appMode === 'pro';
 
   // Beim Wechsel direkt URL + Standard-Filter anpassen (ohne Reload)
-  const switchAppMode = (nextMode) => {
-    setAppMode(nextMode);
-    setSlotFilter(nextMode === 'pro' ? 'christoph' : 'golfbude');
-    const url = new URL(window.location.href);
-    url.searchParams.set('mode', nextMode);
-    window.history.replaceState({}, '', url.toString());
-  };
+const switchAppMode = (nextMode) => {
+  setAppMode(nextMode);
+  setSlotFilter(nextMode === 'pro' ? 'christoph' : 'golfbude');
+  setTopupScope(nextMode === 'pro' ? 'lessons' : 'sim'); // <-- neu
+  const url = new URL(window.location.href);
+  url.searchParams.set('mode', nextMode);
+  window.history.replaceState({}, '', url.toString());
+};
+
 
   // Farb- & Text-Konfiguration je nach UI
   const ui = isProMode
