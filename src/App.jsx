@@ -2426,172 +2426,239 @@ const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'les
           </div>
         )}
 
-        {/* TAB: SHOP */}
-        {activeTab === 'shop' && (
-          <div className="space-y-8">
-            <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-emerald-700" />
-                    Spiel- & Trainingsguthaben aufladen
-                  </h2>
-                  <p className="text-sm text-slate-500">
-                    Sichere dir Bonus-Guthaben bei höheren Aufladungen.
-                  </p>
-                </div>
-                <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-right">
-                  <span className="text-xs text-emerald-700 block">Aktueller Stand</span>
-                  <span className="text-lg font-bold text-emerald-900">
-                    {user.balance.toFixed(2)} €
-                  </span>
-                </div>
-              </div>
+                {/* TAB: SHOP */}
+        {activeTab === 'shop' && (() => {
+          const activeWalletBalance =
+            topupScope === 'lessons'
+              ? Number(user.creditsLessons || 0)
+              : topupScope === 'group'
+              ? Number(user.creditsGroup || 0)
+              : Number(user.creditsSim || 0);
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { pay: 50, get: 50, bonus: null, label: '50 € Guthaben Aufladung' },
-                  { pay: 100, get: 105, bonus: '+5 € Bonus', label: '100 € + 5 € Bonus' },
-                  {
-                    pay: 200,
-                    get: 220,
-                    bonus: '+20 € Bonus (Beliebt)',
-                    featured: true,
-                    label: '200 € + 20 € Bonus'
-                  },
-                  { pay: 500, get: 575, bonus: '+75 € VIP Bonus', label: '500 € + 75 € VIP Bonus' }
-                ].map((tier) => (
-                  <div
-                    key={tier.pay}
-                    className={`rounded-2xl p-5 border flex flex-col justify-between transition ${
-                      tier.featured
-                        ? 'border-emerald-600 bg-emerald-50/40 shadow-md relative'
-                        : 'border-slate-200 bg-white hover:border-emerald-300'
-                    }`}
-                  >
-                    {tier.featured && (
-                      <span className="absolute -top-3 right-4 bg-emerald-700 text-white text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full">
-                        Top-Deal
-                      </span>
-                    )}
-                    <div>
-                      <div className="text-2xl font-extrabold text-slate-900">
-                        {tier.get.toFixed(0)} €
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        Guthabenwert ({tier.pay} € zahlen)
-                      </div>
-                      {tier.bonus ? (
-                        <span className="inline-block mt-2 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
-                          {tier.bonus}
-                        </span>
-                      ) : (
-                        <span className="inline-block mt-2 text-xs text-slate-400">Standard-Tarif</span>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => handleTopUpBalance(tier.pay, tier.get, tier.label)}
-                      className="mt-5 w-full bg-emerald-800 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
-                    >
-                      Jetzt aufladen ({tier.pay} €)
-                    </button>
+          const activeWalletLabel =
+            topupScope === 'lessons'
+              ? 'Training-Guthaben'
+              : topupScope === 'group'
+              ? 'Kurse-Guthaben'
+              : 'Simulator-Guthaben';
+
+          return (
+            <div className="space-y-8">
+              <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-emerald-700" />
+                      {isProMode
+                        ? 'Academy-Guthaben aufladen'
+                        : 'Simulator-Guthaben aufladen'}
+                    </h2>
+                    <p className="text-sm text-slate-500">
+                      Sichere dir Bonus-Guthaben bei höheren Aufladungen.
+                    </p>
                   </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <Gift className="w-5 h-5 text-emerald-700" />
-                    Gutscheine kaufen
-                  </h2>
-                  <p className="text-sm text-slate-500 mt-1 mb-5">
-                    Generierter Code kann sofort im Buchungsfenster eingelöst werden.
-                  </p>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: 'all', label: 'Universal' },
-                        { id: 'golfbude', label: 'Nur Golfbude' },
-                        { id: 'christoph', label: 'Nur Trainer' }
-                      ].map((opt) => (
-                        <button
-                          key={opt.id}
-                          onClick={() => setCustomVoucherScope(opt.id)}
-                          className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                            customVoucherScope === opt.id
-                              ? 'bg-emerald-800 text-white border-emerald-800'
-                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {[25, 35, 50, 85, 100].map((val) => (
-                        <button
-                          key={val}
-                          onClick={() => setCustomVoucherAmount(val)}
-                          className={`px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
-                            customVoucherAmount === val
-                              ? 'bg-emerald-100 text-emerald-900 border-emerald-600'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          {val} €
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      onClick={handleBuyVoucher}
-                      className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Gift className="w-4 h-4" />
-                      Gutschein kaufen ({customVoucherAmount} €)
-                    </button>
+                  <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-right">
+                    <span className="text-xs text-emerald-700 block">
+                      {activeWalletLabel}
+                    </span>
+                    <span className="text-lg font-bold text-emerald-900">
+                      {activeWalletBalance.toFixed(2).replace('.', ',')} €
+                    </span>
                   </div>
                 </div>
 
-                <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
-                  <h3 className="text-sm font-bold text-slate-800 mb-3">Verfügbare Gutschein-Codes:</h3>
-                  <div className="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
-                    {vouchers.map((v) => (
-                      <div
-                        key={v.code}
-                        className={`p-3 rounded-xl border flex items-center justify-between ${
-                          v.used
-                            ? 'bg-slate-100 border-slate-200 opacity-60'
-                            : 'bg-white border-emerald-200'
+                {isProMode && (
+                  <div className="grid grid-cols-2 gap-2 mb-5">
+                    {[
+                      { id: 'lessons', label: 'Training-Guthaben' },
+                      { id: 'group', label: 'Kurse-Guthaben' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setTopupScope(opt.id)}
+                        className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                          topupScope === opt.id
+                            ? 'bg-sky-700 text-white border-sky-700'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
-                        <div>
-                          <div className="font-mono font-bold text-sm text-emerald-900">{v.code}</div>
-                          <div className="text-xs text-slate-500">{v.label}</div>
-                        </div>
-                        {v.used ? (
-                          <span className="text-xs font-semibold text-slate-400">Eingelöst</span>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              copyToClipboard(v.code, v.code);
-                              showToast(`Code ${v.code} kopiert!`);
-                            }}
-                            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1.5 rounded-lg cursor-pointer"
-                          >
-                            {copiedPinId === v.code ? 'Kopiert!' : 'Kopieren'}
-                          </button>
-                        )}
-                      </div>
+                        {opt.label}
+                      </button>
                     ))}
                   </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    { pay: 50, get: 50, bonus: null, label: '50 € Guthaben Aufladung' },
+                    { pay: 100, get: 105, bonus: '+5 € Bonus', label: '100 € + 5 € Bonus' },
+                    {
+                      pay: 200,
+                      get: 220,
+                      bonus: '+20 € Bonus (Beliebt)',
+                      featured: true,
+                      label: '200 € + 20 € Bonus'
+                    },
+                    { pay: 500, get: 575, bonus: '+75 € VIP Bonus', label: '500 € + 75 € VIP Bonus' }
+                  ].map((tier) => (
+                    <div
+                      key={tier.pay}
+                      className={`rounded-2xl p-5 border flex flex-col justify-between transition ${
+                        tier.featured
+                          ? 'border-emerald-600 bg-emerald-50/40 shadow-md relative'
+                          : 'border-slate-200 bg-white hover:border-emerald-300'
+                      }`}
+                    >
+                      {tier.featured && (
+                        <span className="absolute -top-3 right-4 bg-emerald-700 text-white text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full">
+                          Top-Deal
+                        </span>
+                      )}
+                      <div>
+                        <div className="text-2xl font-extrabold text-slate-900">
+                          {tier.get.toFixed(0)} €
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          Guthabenwert ({tier.pay} € zahlen)
+                        </div>
+                        {tier.bonus ? (
+                          <span className="inline-block mt-2 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                            {tier.bonus}
+                          </span>
+                        ) : (
+                          <span className="inline-block mt-2 text-xs text-slate-400">
+                            Standard-Tarif
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleTopUpBalance(
+                            tier.pay,
+                            tier.get,
+                            `${tier.label} (${activeWalletLabel})`,
+                            { scope: topupScope }
+                          )
+                        }
+                        className={`mt-5 w-full ${
+                          isProMode
+                            ? 'bg-sky-700 hover:bg-sky-600'
+                            : 'bg-emerald-800 hover:bg-emerald-700'
+                        } text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer`}
+                      >
+                        Jetzt aufladen ({tier.pay} €)
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            </section>
-          </div>
-        )}
+              </section>
+
+              <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <Gift className="w-5 h-5 text-emerald-700" />
+                      Gutscheine kaufen
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1 mb-5">
+                      Generierter Code kann sofort im Buchungsfenster eingelöst werden.
+                    </p>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { id: 'all', label: 'Universal' },
+                          { id: 'golfbude', label: 'Nur Golfbude' },
+                          { id: 'christoph', label: 'Nur Trainer' }
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setCustomVoucherScope(opt.id)}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                              customVoucherScope === opt.id
+                                ? 'bg-emerald-800 text-white border-emerald-800'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {[25, 35, 50, 85, 100].map((val) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setCustomVoucherAmount(val)}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
+                              customVoucherAmount === val
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-600'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {val} €
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleBuyVoucher}
+                        className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Gift className="w-4 h-4" />
+                        Gutschein kaufen ({customVoucherAmount} €)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                    <h3 className="text-sm font-bold text-slate-800 mb-3">
+                      Verfügbare Gutschein-Codes:
+                    </h3>
+                    <div className="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
+                      {vouchers.map((v) => (
+                        <div
+                          key={v.code}
+                          className={`p-3 rounded-xl border flex items-center justify-between ${
+                            v.used
+                              ? 'bg-slate-100 border-slate-200 opacity-60'
+                              : 'bg-white border-emerald-200'
+                          }`}
+                        >
+                          <div>
+                            <div className="font-mono font-bold text-sm text-emerald-900">
+                              {v.code}
+                            </div>
+                            <div className="text-xs text-slate-500">{v.label}</div>
+                          </div>
+                          {v.used ? (
+                            <span className="text-xs font-semibold text-slate-400">
+                              Eingelöst
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                copyToClipboard(v.code, v.code);
+                                showToast(`Code ${v.code} kopiert!`);
+                              }}
+                              className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1.5 rounded-lg cursor-pointer"
+                            >
+                              {copiedPinId === v.code ? 'Kopiert!' : 'Kopieren'}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          );
+        })()}
+
 
         {/* TAB: MEIN PROFIL */}
         {activeTab === 'profile' && (
