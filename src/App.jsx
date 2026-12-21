@@ -1386,7 +1386,7 @@ const handleExportEmailsCsv = () => {
   payAmount,
   creditAmount,
   label,
-  { skipToast = false, recordTransaction = true, scope = topupScope } = {}
+  { skipToast = false, recordTransaction = true, scope = topupScope, targetUserId = null } = {}
 ) => {
   const endpoint = `${N8N_WEBHOOK_BASE}/topup-balance`;
 
@@ -1397,9 +1397,11 @@ const handleExportEmailsCsv = () => {
         payAmount,
         creditAmount,
         label,
-        walletScope: scope
+        walletScope: scope,
+        ...(targetUserId ? { targetUserId } : {})
       })
     });
+
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.ok === false) {
