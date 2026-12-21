@@ -427,6 +427,12 @@ const switchAppMode = (nextMode) => {
   const [rescheduleDayIdx, setRescheduleDayIdx] = useState(0);
 
   const [toast, setToast] = useState(null);
+    const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    window.clearTimeout(window.__golfbudeToastTimer);
+    window.__golfbudeToastTimer = window.setTimeout(() => setToast(null), 4000);
+  };
+
   const [copiedPinId, setCopiedPinId] = useState(null);
 
   const [customVoucherScope, setCustomVoucherScope] = useState('all');
