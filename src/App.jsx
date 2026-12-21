@@ -2924,28 +2924,36 @@ const handleCreateGroupEvent = async (e) => {
 
             <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6 items-start">
               {/* Linke Ordnerleiste */}
-              <aside className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs md:sticky md:top-28">
-                {[
-                  { id: 'courses', label: 'Gruppenkurse' },
-                  { id: 'overview', label: 'Kalender & Winter' },
-                  { id: 'wallets', label: 'Kundenguthaben' },
-                  { id: 'services', label: 'Dienste & Preise' },
-                  { id: 'vouchers', label: 'Pakete & Gutscheine' }
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setAdminSection(item.id)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      adminSection === item.id
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </aside>
+           <aside className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs md:sticky md:top-28">
+  {[
+    { id: 'courses', label: 'Gruppenkurse' },
+    { id: 'customers', label: 'Kundenverwaltung' },
+    { id: 'overview', label: 'Kalender & Winter' },
+    { id: 'wallets', label: 'Kundenguthaben' },
+    { id: 'services', label: 'Dienste & Preise' },
+    { id: 'vouchers', label: 'Pakete & Gutscheine' }
+  ].map((item) => {
+    const isActive = adminSection === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => setAdminSection(item.id)}
+        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-between border-l-4 ${
+          isActive
+            ? isProMode
+              ? 'bg-sky-700 text-white border-sky-300 shadow-sm'
+              : 'bg-emerald-700 text-white border-emerald-300 shadow-sm'
+            : 'bg-transparent text-slate-700 border-transparent hover:bg-slate-100'
+        }`}
+      >
+        <span>{item.label}</span>
+        {isActive && <span className="w-2 h-2 rounded-full bg-white" />}
+      </button>
+    );
+  })}
+</aside>
+
 
               {/* Rechter Inhaltsbereich */}
               <div className="space-y-6 min-w-0">
