@@ -434,6 +434,92 @@ const [topupScope, setTopupScope] = useState(() =>
   getAppMode() === 'pro' ? 'lessons' : 'sim'
 ); // 'sim' | 'lessons' | 'group'
 const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'lessons' | 'group'
+const [adminSection, setAdminSection] = useState('courses'); // 'overview' | 'courses' | 'services' | 'wallets' | 'vouchers'
+const [editingGroupId, setEditingGroupId] = useState(null);
+const [editGroupForm, setEditGroupForm] = useState(null);
+
+const startEditGroupEvent = (ev) => {
+  setEditingGroupId(ev.id);
+  setEditGroupForm({
+    title: ev.title || '',
+    instructor: ev.instructor || 'Christoph',
+    date: ev.date || '',
+    hour: Number(ev.hour ?? 18),
+    duration: Number(ev.duration ?? 2),
+    price: Number(ev.price ?? 0),
+    maxSpots: Number(ev.maxSpots ?? 6),
+    description: ev.description || ''
+  });
+};
+
+const handleUpdateGroupEvent = async (id) => {
+  if (!editGroupForm?.title?.trim() || !editGroupForm?.date) {
+    showToast('Titel und Datum sind Pflichtfelder.', 'error');
+    return;
+  }
+
+  const payload = {
+    id,
+    title: editGroupForm.title.trim(),
+    instructor: editGroupForm.instructor.trim() || 'Christoph',
+    date: editGroupForm.date,
+    hour: Number(editGroupForm.hour),
+    duration: Number(editGroupForm.duration),
+    price: Number(editGroupForm.price),
+    maxSpots: Number(editGroupForm.maxSpots),
+    description: editGroupForm.description.trim()
+  };
+
+  try {
+    const res = await authFetch('/update-group-event', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showToast(data.error || 'Kurs konnte nicht aktualisiert werden.', 'error');
+      return;
+    }
+
+    const dObj = new Date(`${payload.date}T12:00:00`);
+    const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
+    const dateFormatted = `${DAYS_OF_WEEK[dayIdx] || ''}, ${String(dObj.getDate()).padStart(2, '0')}.${String(dObj.getMonth() + 1).padStart(2, '0')}.`;
+
+    setGroupEvents((prev) =>
+      prev.map((ev) => (ev.id === id ? { ...ev, ...payload, dateFormatted } : ev))
+    );
+    setEditingGroupId(null);
+    setEditGroupForm(null);
+    showToast('Gruppenkurs aktualisiert.');
+  } catch (err) {
+    showToast(err.message || 'Fehler beim Speichern.', 'error');
+  }
+};
+
+const handleDeleteGroupEvent = async (ev) => {
+  try {
+    const res = await authFetch('/delete-group-event', {
+      method: 'POST',
+      body: JSON.stringify({ id: ev.id })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showToast(data.error || 'Kurs konnte nicht gelöscht werden.', 'error');
+      return;
+    }
+
+    setGroupEvents((prev) => prev.filter((item) => item.id !== ev.id));
+    if (editingGroupId === ev.id) {
+      setEditingGroupId(null);
+      setEditGroupForm(null);
+    }
+    showToast(`Kurs "${ev.title}" gelöscht.`);
+  } catch (err) {
+    showToast(err.message || 'Fehler beim Löschen.', 'error');
+  }
+};
+
+  
   const [newGroupForm, setNewGroupForm] = useState({
   title: '',
   instructor: 'Christoph',
