@@ -393,53 +393,9 @@ const switchAppMode = (nextMode) => {
   };
 }, [isLoggedIn, token]);
 
+  const [groupEvents, setGroupEvents] = useState([]);
+
   
-  const [groupEvents, setGroupEvents] = useState(() => {
-    const initialWeek = getWeekDates(0);
-    return [
-      {
-        id: 'grp_01',
-        title: 'Putt- & Chipping-Clinic',
-        instructor: 'Christoph',
-        date: initialWeek[2].isoDate,
-        dateFormatted: `${initialWeek[2].dayName}, ${initialWeek[2].formatted}`,
-        hour: 18,
-        duration: 2,
-        price: 45,
-        maxSpots: 6,
-        enrolledUserIds: ['usr_201', 'usr_202', 'usr_203'],
-        description:
-          'Intensives Kurzspiel-Training mit Videoanalyse und SAM PuttLab in der Golfbude.'
-      },
-      {
-        id: 'grp_02',
-        title: 'TrackMan Combine Abend',
-        instructor: 'Christoph',
-        date: initialWeek[4].isoDate,
-        dateFormatted: `${initialWeek[4].dayName}, ${initialWeek[4].formatted}`,
-        hour: 17,
-        duration: 2,
-        price: 39,
-        maxSpots: 4,
-        enrolledUserIds: ['usr_204', 'usr_205'],
-        description:
-          'Teste deine Längenkontrolle im standardisierten TrackMan Combine Test.'
-      },
-      {
-        id: 'grp_03',
-        title: 'Sonntags-Scramble Simulator Cup',
-        instructor: 'Golfbude Team',
-        date: initialWeek[6].isoDate,
-        dateFormatted: `${initialWeek[6].dayName}, ${initialWeek[6].formatted}`,
-        hour: 14,
-        duration: 3,
-        price: 30,
-        maxSpots: 8,
-        enrolledUserIds: ['usr_201', 'usr_202', 'usr_203', 'usr_204', 'usr_205', 'usr_206'],
-        description: '18 Loch Pebble Beach im 2er Scramble Modus inkl. Getränk.'
-      }
-    ];
-  });
 
   const [vouchers, setVouchers] = useState([
     { code: 'GOLF20', value: 20, scope: 'all', used: false, label: '20 € Universal-Gutschein' },
