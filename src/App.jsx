@@ -2042,26 +2042,32 @@ const handleCreateGroupEvent = async (e) => {
                         </div>
 
                         {visibleDates.map((dateObj) => {
-                          const info = getSlotStatus(dateObj.isoDate, hour);
-                          const showAsFilteredOut =
-                            (slotFilter === 'golfbude' &&
-                              !info.golfbudeFree &&
-                              info.status !== 'own_booking') ||
-                            (slotFilter === 'christoph' &&
-                              !info.christophFree &&
-                              info.status !== 'own_booking') ||
-                            (slotFilter === 'group' && info.status !== 'group');
+  const info = getSlotStatus(dateObj.isoDate, hour);
+  const showAsFilteredOut =
+    (slotFilter === 'golfbude' &&
+      !info.golfbudeFree &&
+      info.status !== 'own_booking' &&
+      info.status !== 'group') ||
+    (slotFilter === 'christoph' &&
+      !info.christophFree &&
+      info.status !== 'own_booking' &&
+      info.status !== 'group') ||
+    (slotFilter === 'group' && info.status !== 'group');
 
-                          if (showAsFilteredOut) {
-                            return (
-                              <div
-                                key={dateObj.isoDate}
-                                className="p-1.5 border-r last:border-r-0 border-slate-100 bg-slate-50/40 min-h-[64px]"
-                              >
-                                <div className="w-full h-full rounded-lg bg-slate-100/50"></div>
-                              </div>
-                            );
-                          }
+  if (showAsFilteredOut) {
+    return (
+      <div
+        key={dateObj.isoDate}
+        className="p-1.5 border-r last:border-r-0 border-slate-100 bg-slate-50/40 min-h-[64px]"
+      >
+        <div className="w-full h-full rounded-lg bg-slate-100/50"></div>
+      </div>
+    );
+  }
+
+  // Ab hier folgt unverändert dein bestehender Rest (`if (info.status === 'own_booking') ...`)
+
+
 
                           if (info.status === 'own_booking') {
                             return (
