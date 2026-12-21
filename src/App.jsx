@@ -659,9 +659,12 @@ useEffect(() => {
 }, [isLoggedIn, token, userIsAdmin, adminSection, user]);
 
 const getCustomerHours = (customerId) => {
-  const userBookings = bookings.filter(
-    (b) => String(b.userId) === String(customerId) && b.status === 'confirmed'
-  );
+  const userBookings = bookings
+    .filter(
+      (b) => String(b.userId) === String(customerId) && b.status === 'confirmed'
+    )
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || Number(b.hour) - Number(a.hour));
+
   const sumBy = (pred) =>
     userBookings
       .filter(pred)
@@ -670,9 +673,18 @@ const getCustomerHours = (customerId) => {
   return {
     simHours: sumBy((b) => b.type === 'golfbude'),
     trainerHours: sumBy((b) => b.type === 'christoph'),
-    groupHours: sumBy((b) => b.type === 'group')
+    groupHours: sumBy((b) => b.type === 'group'),
+    history: userBookings.map((b) => ({
+      id: b.id,
+      date: b.dateFormatted || b.date,
+      hour: b.hour,
+      duration: Number(b.duration || 1),
+      type: b.type,
+      title: b.title || (b.type === 'christoph' ? 'Einzeltraining' : b.type === 'group' ? 'Gruppenkurs' : 'Simulator')
+    }))
   };
 };
+
 
 const filteredCustomers = customers.filter((c) => {
   const q = customerSearch.trim().toLowerCase();
