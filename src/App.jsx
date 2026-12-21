@@ -520,7 +520,7 @@ const handleDeleteGroupEvent = async (ev) => {
 };
 
   
-  const [newGroupForm, setNewGroupForm] = useState({
+const [newGroupForm, setNewGroupForm] = useState({
   title: '',
   instructor: 'Christoph',
   date: new Date().toISOString().slice(0, 10),
@@ -528,7 +528,9 @@ const handleDeleteGroupEvent = async (ev) => {
   duration: 2,
   price: 45,
   maxSpots: 6,
-  description: ''
+  description: '',
+  repeatInterval: 'none', // 'none' | 'weekly' | 'biweekly'
+  repeatCount: 4 // inkl. Starttermin (1..24)
 });
 const [isCreatingGroup, setIsCreatingGroup] = useState(false);
 
