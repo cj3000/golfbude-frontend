@@ -3504,24 +3504,45 @@ const handleExportEmailsCsv = () => {
 
               <div className="flex flex-wrap gap-2">
                 <button
-                  type="button"
-                  onClick={async () => {
-                    const updated = await handleTopUpBalance(
-                      0,
-                      Math.abs(Number(customerTopupAmount) || 0),
-                      `Admin-Aufladung für ${c.email}`,
-                      { scope: customerTopupScope }
-                    );
-                    if (updated && String(c.id) === String(user.id)) {
-                      setCustomers((prev) =>
-                        prev.map((item) => (item.id === c.id ? updated : item))
-                      );
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  +{Math.abs(Number(customerTopupAmount) || 0)} € laden
-                </button>
+  type="button"
+  onClick={async () => {
+    const updated = await handleTopUpBalance(
+      0,
+      Math.abs(Number(customerTopupAmount) || 0),
+      `Admin-Aufladung für ${c.email}`,
+      {
+        scope: customerTopupScope,
+        targetUserId: c.id
+      }
+    );
+    if (updated) {
+      setCustomers((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(c.id)
+            ? {
+                ...item,
+                creditsSim:
+                  customerTopupScope === 'sim'
+                    ? updated.creditsSim
+                    : item.creditsSim,
+                creditsLessons:
+                  customerTopupScope === 'lessons'
+                    ? updated.creditsLessons
+                    : item.creditsLessons,
+                creditsGroup:
+                  customerTopupScope === 'group'
+                    ? updated.creditsGroup
+                    : item.creditsGroup
+              }
+            : item
+        )
+      );
+    }
+  }}
+  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+>
+  +{Math.abs(Number(customerTopupAmount) || 0)} € laden
+</button>
                 <button
                   type="button"
                   onClick={() => {
