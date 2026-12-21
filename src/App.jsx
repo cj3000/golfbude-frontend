@@ -478,6 +478,72 @@ const [topupScope, setTopupScope] = useState(() =>
   getAppMode() === 'pro' ? 'lessons' : 'sim'
 ); // 'sim' | 'lessons' | 'group'
 const [adminWalletScope, setAdminWalletScope] = useState('sim'); // 'sim' | 'lessons' | 'group'
+  const [newGroupForm, setNewGroupForm] = useState({
+  title: '',
+  instructor: 'Christoph',
+  date: new Date().toISOString().slice(0, 10),
+  hour: 18,
+  duration: 2,
+  price: 45,
+  maxSpots: 6,
+  description: ''
+});
+const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+
+const handleCreateGroupEvent = async (e) => {
+  e.preventDefault();
+  if (!newGroupForm.title.trim() || !newGroupForm.date) {
+    showToast('Bitte Titel und Datum angeben.', 'error');
+    return;
+  }
+
+  setIsCreatingGroup(true);
+  try {
+    const res = await authFetch('/create-group-event', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: newGroupForm.title.trim(),
+        instructor: newGroupForm.instructor.trim() || 'Christoph',
+        date: newGroupForm.date,
+        hour: Number(newGroupForm.hour),
+        duration: Number(newGroupForm.duration),
+        price: Number(newGroupForm.price),
+        maxSpots: Number(newGroupForm.maxSpots),
+        description: newGroupForm.description.trim()
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showToast(data.error || 'Kurs konnte nicht angelegt werden.', 'error');
+      return;
+    }
+
+    const ev = data.groupEvent;
+    if (ev) {
+      const dObj = new Date(`${ev.date}T12:00:00`);
+      const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
+      const formatted = {
+        ...ev,
+        enrolledUserIds: ev.enrolledUserIds || [],
+        dateFormatted: `${DAYS_OF_WEEK[dayIdx] || ''}, ${String(dObj.getDate()).padStart(2, '0')}.${String(dObj.getMonth() + 1).padStart(2, '0')}.`
+      };
+      setGroupEvents((prev) => [...prev, formatted]);
+    }
+
+    setNewGroupForm((prev) => ({
+      ...prev,
+      title: '',
+      description: ''
+    }));
+    showToast(`Gruppenkurs "${newGroupForm.title}" in NocoDB angelegt!`);
+  } catch (err) {
+    showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
+  } finally {
+    setIsCreatingGroup(false);
+  }
+};
+
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
