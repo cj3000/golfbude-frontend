@@ -2944,6 +2944,138 @@ const handleCreateGroupEvent = async (e) => {
               </div>
             </div>
 
+
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+  <div>
+    <h3 className="text-base font-bold text-slate-900">
+      Neuen Gruppenkurs anlegen
+    </h3>
+    <p className="text-xs text-slate-500 mt-0.5">
+      Speichert den Termin direkt in NocoDB und macht ihn sofort im Academy-Kalender buchbar.
+    </p>
+  </div>
+
+  <form onSubmit={handleCreateGroupEvent} className="space-y-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Kurstitel
+        </label>
+        <input
+          type="text"
+          required
+          placeholder="z.B. Putt- & Chipping-Clinic"
+          value={newGroupForm.title}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, title: e.target.value }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Trainer / Leitung
+        </label>
+        <input
+          type="text"
+          value={newGroupForm.instructor}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, instructor: e.target.value }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="col-span-2 sm:col-span-1">
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Datum
+        </label>
+        <input
+          type="date"
+          required
+          value={newGroupForm.date}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, date: e.target.value }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Start (Uhr)
+        </label>
+        <input
+          type="number"
+          min={8}
+          max={22}
+          value={newGroupForm.hour}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, hour: Number(e.target.value) }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Dauer (Std.)
+        </label>
+        <input
+          type="number"
+          min={1}
+          max={8}
+          value={newGroupForm.duration}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, duration: Number(e.target.value) }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Preis (€)
+        </label>
+        <input
+          type="number"
+          min={0}
+          step="1"
+          value={newGroupForm.price}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, price: Number(e.target.value) }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+          Max. Plätze
+        </label>
+        <input
+          type="number"
+          min={1}
+          max={30}
+          value={newGroupForm.maxSpots}
+          onChange={(e) => setNewGroupForm((p) => ({ ...p, maxSpots: Number(e.target.value) }))}
+          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+        />
+      </div>
+    </div>
+
+    <div>
+      <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+        Beschreibung
+      </label>
+      <textarea
+        rows={2}
+        placeholder="Kurze Infos zum Ablauf, Treffpunkt oder Inhalt..."
+        value={newGroupForm.description}
+        onChange={(e) => setNewGroupForm((p) => ({ ...p, description: e.target.value }))}
+        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+      />
+    </div>
+
+    <div className="flex justify-end">
+      <button
+        type="submit"
+        disabled={isCreatingGroup}
+        className="bg-sky-700 hover:bg-sky-600 disabled:opacity-60 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+      >
+        <Plus className="w-4 h-4" />
+        {isCreatingGroup ? 'Wird angelegt...' : 'Kurs in NocoDB anlegen'}
+      </button>
+    </div>
+  </form>
+</div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="bg-emerald-900 text-white px-5 py-3.5 flex items-center justify-between">
