@@ -534,53 +534,85 @@ const [newGroupForm, setNewGroupForm] = useState({
 });
 const [isCreatingGroup, setIsCreatingGroup] = useState(false);
 
+const buildOccurrenceDates = (startIso, interval, count) => {
+  const safeCount =
+    interval === 'none' ? 1 : Math.max(1, Math.min(24, Number(count) || 1));
+  const stepDays = interval === 'biweekly' ? 14 : 7;
+  const base = new Date(`${startIso}T12:00:00`);
+
+  return Array.from({ length: safeCount }, (_, idx) => {
+    const d = new Date(base);
+    if (idx > 0) d.setDate(base.getDate() + idx * stepDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+  });
+};
+
 const handleCreateGroupEvent = async (e) => {
   e.preventDefault();
-  if (!newGroupForm.title.trim() || !newGroupForm.date) {
+  const cleanTitle = newGroupForm.title.trim();
+  if (!cleanTitle || !newGroupForm.date) {
     showToast('Bitte Titel und Datum angeben.', 'error');
     return;
   }
 
+  const dates = buildOccurrenceDates(
+    newGroupForm.date,
+    newGroupForm.repeatInterval,
+    newGroupForm.repeatCount
+  );
+
   setIsCreatingGroup(true);
+  const createdEvents = [];
+
   try {
-    const res = await authFetch('/create-group-event', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: newGroupForm.title.trim(),
-        instructor: newGroupForm.instructor.trim() || 'Christoph',
-        date: newGroupForm.date,
-        hour: Number(newGroupForm.hour),
-        duration: Number(newGroupForm.duration),
-        price: Number(newGroupForm.price),
-        maxSpots: Number(newGroupForm.maxSpots),
-        description: newGroupForm.description.trim()
-      })
-    });
+    for (const isoDate of dates) {
+      const res = await authFetch('/create-group-event', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: cleanTitle,
+          instructor: newGroupForm.instructor.trim() || 'Christoph',
+          date: isoDate,
+          hour: Number(newGroupForm.hour),
+          duration: Number(newGroupForm.duration),
+          price: Number(newGroupForm.price),
+          maxSpots: Number(newGroupForm.maxSpots),
+          description: newGroupForm.description.trim()
+        })
+      });
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      showToast(data.error || 'Kurs konnte nicht angelegt werden.', 'error');
-      return;
-    }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false || !data.groupEvent) {
+        showToast(
+          data.error || `Termin am ${isoDate} konnte nicht angelegt werden.`,
+          'error'
+        );
+        break;
+      }
 
-    const ev = data.groupEvent;
-    if (ev) {
+      const ev = data.groupEvent;
       const dObj = new Date(`${ev.date}T12:00:00`);
       const dayIdx = dObj.getDay() === 0 ? 6 : dObj.getDay() - 1;
-      const formatted = {
+      createdEvents.push({
         ...ev,
-        enrolledUserIds: ev.enrolledUserIds || [],
-        dateFormatted: `${DAYS_OF_WEEK[dayIdx] || ''}, ${String(dObj.getDate()).padStart(2, '0')}.${String(dObj.getMonth() + 1).padStart(2, '0')}.`
-      };
-      setGroupEvents((prev) => [...prev, formatted]);
+        enrolledUserIds: Array.isArray(ev.enrolledUserIds) ? ev.enrolledUserIds : [],
+        dateFormatted: `${DAYS_OF_WEEK[dayIdx] || ''}, ${String(dObj.getDate()).padStart(
+          2,
+          '0'
+        )}.${String(dObj.getMonth() + 1).padStart(2, '0')}.`
+      });
     }
 
-    setNewGroupForm((prev) => ({
-      ...prev,
-      title: '',
-      description: ''
-    }));
-    showToast(`Gruppenkurs "${newGroupForm.title}" in NocoDB angelegt!`);
+    if (createdEvents.length > 0) {
+      setGroupEvents((prev) => [...prev, ...createdEvents]);
+      setNewGroupForm((prev) => ({ ...prev, title: '', description: '' }));
+      showToast(
+        createdEvents.length === 1
+          ? `Gruppenkurs "${cleanTitle}" in NocoDB angelegt!`
+          : `${createdEvents.length} Serien-Termine für "${cleanTitle}" angelegt!`
+      );
+    }
   } catch (err) {
     showToast(err.message || 'Verbindung zum Server fehlgeschlagen.', 'error');
   } finally {
@@ -589,10 +621,6 @@ const handleCreateGroupEvent = async (e) => {
 };
 
 
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 4000);
-  };
 
 
   // --- AUTH HANDLERS ---
