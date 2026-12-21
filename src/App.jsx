@@ -230,9 +230,11 @@ const switchAppMode = (nextMode) => {
 });
 
 
-  const [user, setUser] = useState(() =>
+   const [user, setUser] = useState(() =>
     initialSession?.user ? normalizeUser(initialSession.user) : normalizeUser({})
   );
+  const userIsAdmin = canAccessAdmin(user);
+
 
   // Profil-Formular State
   const [profileForm, setProfileForm] = useState({
