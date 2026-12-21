@@ -1541,7 +1541,6 @@ const handleExportEmailsCsv = () => {
     .filter((b) => b.userId === user.id && b.status === 'confirmed')
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
 
-  const userIsAdmin = canAccessAdmin(user);
 
     // --- RENDER: LOGIN & REGISTER SCREEN ---
   if (!isLoggedIn) {
