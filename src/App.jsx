@@ -2909,7 +2909,7 @@ const handleCreateGroupEvent = async (e) => {
           </div>
         )}
 
-               {/* TAB: ADMIN-BEREICH (NUR FÜR ROLE ADMIN / TRAINER) */}
+                      {/* TAB: ADMIN-BEREICH (NUR FÜR ROLE ADMIN / TRAINER) */}
         {activeTab === 'admin' && userIsAdmin && (
           <div className="space-y-6">
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
@@ -2922,296 +2922,558 @@ const handleCreateGroupEvent = async (e) => {
               </div>
             </div>
 
-            {/* NEU: Winter-Modus Schalter (Ressourcen-Kopplung) */}
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Winter-Modus (Ressourcen-Kopplung)
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {winterMode
-                    ? 'Aktiv: Training mit Christoph blockiert automatisch auch die Golfbude.'
-                    : 'Inaktiv (Sommer): Training & Golfbude laufen unabhängig voneinander.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setWinterMode((prev) => !prev)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition ${
-                  winterMode
-                    ? 'bg-sky-700 hover:bg-sky-600 text-white'
-                    : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
-                }`}
-              >
-                {winterMode ? 'Winter: AN (Kopplung aktiv)' : 'Sommer: AUS (Getrennt)'}
-              </button>
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6 items-start">
+              {/* Linke Ordnerleiste */}
+              <aside className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1 shadow-xs md:sticky md:top-28">
+                {[
+                  { id: 'courses', label: 'Gruppenkurse' },
+                  { id: 'overview', label: 'Kalender & Winter' },
+                  { id: 'wallets', label: 'Kundenguthaben' },
+                  { id: 'services', label: 'Dienste & Preise' },
+                  { id: 'vouchers', label: 'Pakete & Gutscheine' }
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setAdminSection(item.id)}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      adminSection === item.id
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </aside>
 
-            {/* Danach folgt unverändert: Kundenguthaben verwalten */}
-
-
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Kundenguthaben verwalten
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Kunde: <strong>{user.name}</strong> ({user.membership}) • Aktuelles Guthaben:{' '}
-                  <strong className="text-emerald-700">{user.balance.toFixed(2)} €</strong>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="number"
-                  value={adminUserAdjustAmount}
-                  onChange={(e) => setAdminUserAdjustAmount(Number(e.target.value))}
-                  className="w-24 px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold text-slate-800"
-                />
-                <button
-                  onClick={() => {
-                    const updated = { ...user, balance: Math.max(0, user.balance + adminUserAdjustAmount) };
-                    setUser(updated);
-                    saveStoredSession({ token, user: updated });
-                    showToast(`Admin: ${adminUserAdjustAmount} € aufgebucht.`);
-                  }}
-                  className="bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
-                >
-                  + Guthaben aufbuchen
-                </button>
-                <button
-                  onClick={() => {
-                    const updated = { ...user, balance: Math.max(0, user.balance - adminUserAdjustAmount) };
-                    setUser(updated);
-                    saveStoredSession({ token, user: updated });
-                    showToast(`Admin: ${adminUserAdjustAmount} € abgezogen.`, 'info');
-                  }}
-                  className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
-                >
-                  - Abziehen
-                </button>
-              </div>
-            </div>
-
-
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-  <div>
-    <h3 className="text-base font-bold text-slate-900">
-      Neuen Gruppenkurs anlegen
-    </h3>
-    <p className="text-xs text-slate-500 mt-0.5">
-      Speichert den Termin direkt in NocoDB und macht ihn sofort im Academy-Kalender buchbar.
-    </p>
-  </div>
-
-  <form onSubmit={handleCreateGroupEvent} className="space-y-3">
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div>
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Kurstitel
-        </label>
-        <input
-          type="text"
-          required
-          placeholder="z.B. Putt- & Chipping-Clinic"
-          value={newGroupForm.title}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, title: e.target.value }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-      <div>
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Trainer / Leitung
-        </label>
-        <input
-          type="text"
-          value={newGroupForm.instructor}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, instructor: e.target.value }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-    </div>
-
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <div className="col-span-2 sm:col-span-1">
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Datum
-        </label>
-        <input
-          type="date"
-          required
-          value={newGroupForm.date}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, date: e.target.value }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-      <div>
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Start (Uhr)
-        </label>
-        <input
-          type="number"
-          min={8}
-          max={22}
-          value={newGroupForm.hour}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, hour: Number(e.target.value) }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-      <div>
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Dauer (Std.)
-        </label>
-        <input
-          type="number"
-          min={1}
-          max={8}
-          value={newGroupForm.duration}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, duration: Number(e.target.value) }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-      <div>
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Preis (€)
-        </label>
-        <input
-          type="number"
-          min={0}
-          step="1"
-          value={newGroupForm.price}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, price: Number(e.target.value) }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-      <div>
-        <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-          Max. Plätze
-        </label>
-        <input
-          type="number"
-          min={1}
-          max={30}
-          value={newGroupForm.maxSpots}
-          onChange={(e) => setNewGroupForm((p) => ({ ...p, maxSpots: Number(e.target.value) }))}
-          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-        />
-      </div>
-    </div>
-
-    <div>
-      <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-        Beschreibung
-      </label>
-      <textarea
-  rows={2}
-  placeholder="Kurze Infos zum Ablauf, Treffpunkt oder Inhalt..."
-  value={newGroupForm.description}
-  onChange={(e) => setNewGroupForm((p) => ({ ...p, description: e.target.value }))}
-  className="w-full px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-/>
-    </div>
-
-    <div className="flex justify-end">
-      <button
-        type="submit"
-        disabled={isCreatingGroup}
-        className="bg-sky-700 hover:bg-sky-600 disabled:opacity-60 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
-      >
-        <Plus className="w-4 h-4" />
-        {isCreatingGroup ? 'Wird angelegt...' : 'Kurs in NocoDB anlegen'}
-      </button>
-    </div>
-  </form>
-</div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="bg-emerald-900 text-white px-5 py-3.5 flex items-center justify-between">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
-                      Hauptkalender 1
-                    </div>
-                    <h4 className="font-bold text-base">Ressource: Golfbude (Simulator)</h4>
-                  </div>
-                  <span className="text-xs bg-emerald-800 px-2.5 py-1 rounded-lg">Nuki aktiv</span>
-                </div>
-                <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
-                  {HOURS.map((h) => {
-                    const todayIso = visibleDates[2]?.isoDate || visibleDates[0]?.isoDate || weekDates[2]?.isoDate;
-                    const dayBookings = bookings.filter(
-                      (b) => b.date === todayIso && b.hour === h && b.resourcesBlocked.includes('golfbude')
-                    );
-                    const grp = groupEvents.find(
-                      (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
-                    );
-                    return (
-                      <div key={h} className="px-5 py-2.5 flex items-center justify-between text-xs">
-                        <span className="font-mono font-bold text-slate-500 w-16">
-                          {String(h).padStart(2, '0')}:00
-                        </span>
-                        {grp ? (
-                          <span className="flex-1 bg-amber-100 text-amber-900 font-semibold px-3 py-1 rounded-lg">
-                            Blockiert durch Gruppe: {grp.title}
-                          </span>
-                        ) : dayBookings.length > 0 ? (
-                          <span className="flex-1 bg-emerald-100 text-emerald-900 font-semibold px-3 py-1 rounded-lg flex justify-between">
-                            <span>
-                              Belegt: {dayBookings[0].userName} ({dayBookings[0].type})
-                            </span>
-                            <span className="font-mono">PIN: {dayBookings[0].nukiPin}</span>
-                          </span>
-                        ) : (
-                          <span className="flex-1 text-slate-400 px-3 py-1">Frei</span>
-                        )}
+              {/* Rechter Inhaltsbereich */}
+              <div className="space-y-6 min-w-0">
+                {adminSection === 'courses' && (
+                  <>
+                    {/* Formular: Neuen Gruppenkurs anlegen */}
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">
+                          Neuen Gruppenkurs anlegen
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Speichert den Termin direkt in NocoDB und macht ihn sofort im
+                          Academy-Kalender buchbar.
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="bg-sky-900 text-white px-5 py-3.5 flex items-center justify-between">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">
-                      Hauptkalender 2
+                      <form onSubmit={handleCreateGroupEvent} className="space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Kurstitel
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="z.B. Putt- & Chipping-Clinic"
+                              value={newGroupForm.title}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({ ...p, title: e.target.value }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Trainer / Leitung
+                            </label>
+                            <input
+                              type="text"
+                              value={newGroupForm.instructor}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({ ...p, instructor: e.target.value }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                          <div className="col-span-2 sm:col-span-1">
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Datum
+                            </label>
+                            <input
+                              type="date"
+                              required
+                              value={newGroupForm.date}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({ ...p, date: e.target.value }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Start (Uhr)
+                            </label>
+                            <input
+                              type="number"
+                              min={8}
+                              max={22}
+                              value={newGroupForm.hour}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({ ...p, hour: Number(e.target.value) }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Dauer (Std.)
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={8}
+                              value={newGroupForm.duration}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({ ...p, duration: Number(e.target.value) }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Preis (€)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              step="1"
+                              value={newGroupForm.price}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({ ...p, price: Number(e.target.value) }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                              Max. Plätze
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={30}
+                              value={newGroupForm.maxSpots}
+                              onChange={(e) =>
+                                setNewGroupForm((p) => ({
+                                  ...p,
+                                  maxSpots: Number(e.target.value)
+                                }))
+                              }
+                              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                            Beschreibung
+                          </label>
+                          <textarea
+                            rows={2}
+                            placeholder="Kurze Infos zum Ablauf, Treffpunkt oder Inhalt..."
+                            value={newGroupForm.description}
+                            onChange={(e) =>
+                              setNewGroupForm((p) => ({ ...p, description: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+                          />
+                        </div>
+
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={isCreatingGroup}
+                            className="bg-sky-700 hover:bg-sky-600 disabled:opacity-60 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                            {isCreatingGroup ? 'Wird angelegt...' : 'Kurs in NocoDB anlegen'}
+                          </button>
+                        </div>
+                      </form>
                     </div>
-                    <h4 className="font-bold text-base">Ressource: Christoph (Trainer)</h4>
-                  </div>
-                  <span className="text-xs bg-sky-800 px-2.5 py-1 rounded-lg">Koppelt Golfbude</span>
-                </div>
-                <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
-                  {HOURS.map((h) => {
-                    const todayIso = visibleDates[2]?.isoDate || visibleDates[0]?.isoDate || weekDates[2]?.isoDate;
-                    const dayBookings = bookings.filter(
-                      (b) => b.date === todayIso && b.hour === h && b.resourcesBlocked.includes('christoph')
-                    );
-                    const grp = groupEvents.find(
-                      (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
-                    );
-                    return (
-                      <div key={h} className="px-5 py-2.5 flex items-center justify-between text-xs">
-                        <span className="font-mono font-bold text-slate-500 w-16">
-                          {String(h).padStart(2, '0')}:00
-                        </span>
-                        {grp ? (
-                          <span className="flex-1 bg-amber-100 text-amber-900 font-semibold px-3 py-1 rounded-lg">
-                            Gruppentraining: {grp.title}
-                          </span>
-                        ) : dayBookings.length > 0 ? (
-                          <span className="flex-1 bg-sky-100 text-sky-900 font-semibold px-3 py-1 rounded-lg">
-                            Einzelstunde: {dayBookings[0].userName} (inkl. Golfbude)
-                          </span>
-                        ) : (
-                          <span className="flex-1 text-slate-400 px-3 py-1">Verfügbar</span>
-                        )}
+
+                    {/* Liste: Bestehende Gruppenkurse (Bearbeiten + Löschen) */}
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+                      <h3 className="text-base font-bold text-slate-900">
+                        Bestehende Gruppenkurse ({groupEvents.length})
+                      </h3>
+
+                      {groupEvents.length === 0 ? (
+                        <p className="text-xs text-slate-500 py-3">
+                          Noch keine Gruppenkurse in NocoDB vorhanden.
+                        </p>
+                      ) : (
+                        <div className="divide-y divide-slate-100">
+                          {groupEvents.map((ev) => (
+                            <div key={ev.id} className="py-3 flex flex-col gap-2">
+                              {editingGroupId === ev.id && editGroupForm ? (
+                                <div className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                  <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
+                                    <input
+                                      type="text"
+                                      value={editGroupForm.title}
+                                      onChange={(e) =>
+                                        setEditGroupForm((p) => ({ ...p, title: e.target.value }))
+                                      }
+                                      className="sm:col-span-2 px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                                    />
+                                    <input
+                                      type="date"
+                                      value={editGroupForm.date}
+                                      onChange={(e) =>
+                                        setEditGroupForm((p) => ({ ...p, date: e.target.value }))
+                                      }
+                                      className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                                    />
+                                    <input
+                                      type="number"
+                                      value={editGroupForm.hour}
+                                      onChange={(e) =>
+                                        setEditGroupForm((p) => ({
+                                          ...p,
+                                          hour: Number(e.target.value)
+                                        }))
+                                      }
+                                      className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                                    />
+                                    <input
+                                      type="number"
+                                      value={editGroupForm.price}
+                                      onChange={(e) =>
+                                        setEditGroupForm((p) => ({
+                                          ...p,
+                                          price: Number(e.target.value)
+                                        }))
+                                      }
+                                      className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                                    />
+                                    <div className="flex gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleUpdateGroupEvent(ev.id)}
+                                        className="flex-1 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer"
+                                      >
+                                        Speichern
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingGroupId(null);
+                                          setEditGroupForm(null);
+                                        }}
+                                        className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer"
+                                      >
+                                        Abbruch
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <textarea
+                                    rows={2}
+                                    value={editGroupForm.description}
+                                    onChange={(e) =>
+                                      setEditGroupForm((p) => ({
+                                        ...p,
+                                        description: e.target.value
+                                      }))
+                                    }
+                                    className="w-full px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                  <div>
+                                    <div className="text-sm font-bold text-slate-900">{ev.title}</div>
+                                    <div className="text-xs text-slate-500">
+                                      #{ev.id} • {ev.dateFormatted || ev.date} • {ev.hour}:00 (
+                                      {ev.duration}h) • {Number(ev.price || 0).toFixed(2)} € •{' '}
+                                      {(ev.enrolledUserIds || []).length}/{ev.maxSpots} Plätze
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEditGroupEvent(ev)}
+                                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                    >
+                                      Bearbeiten
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteGroupEvent(ev)}
+                                      className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer"
+                                    >
+                                      Löschen
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {adminSection === 'overview' && (
+                  <>
+                    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">
+                          Winter-Modus (Ressourcen-Kopplung)
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {winterMode
+                            ? 'Aktiv: Training mit Christoph blockiert automatisch auch die Golfbude.'
+                            : 'Inaktiv (Sommer): Training & Golfbude laufen unabhängig voneinander.'}
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => setWinterMode((prev) => !prev)}
+                        className={`px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                          winterMode
+                            ? 'bg-sky-700 hover:bg-sky-600 text-white'
+                            : 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                        }`}
+                      >
+                        {winterMode ? 'Winter: AN (Kopplung aktiv)' : 'Sommer: AUS (Getrennt)'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div className="bg-emerald-900 text-white px-5 py-3.5 flex items-center justify-between">
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                              Hauptkalender 1
+                            </div>
+                            <h4 className="font-bold text-base">Ressource: Golfbude (Simulator)</h4>
+                          </div>
+                          <span className="text-xs bg-emerald-800 px-2.5 py-1 rounded-lg">
+                            Nuki aktiv
+                          </span>
+                        </div>
+                        <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+                          {HOURS.map((h) => {
+                            const todayIso =
+                              visibleDates[2]?.isoDate ||
+                              visibleDates[0]?.isoDate ||
+                              weekDates[2]?.isoDate;
+                            const dayBookings = bookings.filter(
+                              (b) =>
+                                b.date === todayIso &&
+                                b.hour === h &&
+                                (b.resourcesBlocked || []).includes('golfbude')
+                            );
+                            const grp = groupEvents.find(
+                              (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
+                            );
+                            return (
+                              <div
+                                key={h}
+                                className="px-5 py-2.5 flex items-center justify-between text-xs"
+                              >
+                                <span className="font-mono font-bold text-slate-500 w-16">
+                                  {String(h).padStart(2, '0')}:00
+                                </span>
+                                {grp ? (
+                                  <span className="flex-1 bg-amber-100 text-amber-900 font-semibold px-3 py-1 rounded-lg">
+                                    Blockiert durch Gruppe: {grp.title}
+                                  </span>
+                                ) : dayBookings.length > 0 ? (
+                                  <span className="flex-1 bg-emerald-100 text-emerald-900 font-semibold px-3 py-1 rounded-lg flex justify-between">
+                                    <span>
+                                      Belegt: {dayBookings[0].userName} ({dayBookings[0].type})
+                                    </span>
+                                    <span className="font-mono">PIN: {dayBookings[0].nukiPin}</span>
+                                  </span>
+                                ) : (
+                                  <span className="flex-1 text-slate-400 px-3 py-1">Frei</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div className="bg-sky-900 text-white px-5 py-3.5 flex items-center justify-between">
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">
+                              Hauptkalender 2
+                            </div>
+                            <h4 className="font-bold text-base">Ressource: Christoph (Trainer)</h4>
+                          </div>
+                          <span className="text-xs bg-sky-800 px-2.5 py-1 rounded-lg">
+                            Koppelt Golfbude
+                          </span>
+                        </div>
+                        <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+                          {HOURS.map((h) => {
+                            const todayIso =
+                              visibleDates[2]?.isoDate ||
+                              visibleDates[0]?.isoDate ||
+                              weekDates[2]?.isoDate;
+                            const dayBookings = bookings.filter(
+                              (b) =>
+                                b.date === todayIso &&
+                                b.hour === h &&
+                                (b.resourcesBlocked || []).includes('christoph')
+                            );
+                            const grp = groupEvents.find(
+                              (g) => g.date === todayIso && h >= g.hour && h < g.hour + g.duration
+                            );
+                            return (
+                              <div
+                                key={h}
+                                className="px-5 py-2.5 flex items-center justify-between text-xs"
+                              >
+                                <span className="font-mono font-bold text-slate-500 w-16">
+                                  {String(h).padStart(2, '0')}:00
+                                </span>
+                                {grp ? (
+                                  <span className="flex-1 bg-amber-100 text-amber-900 font-semibold px-3 py-1 rounded-lg">
+                                    Gruppentraining: {grp.title}
+                                  </span>
+                                ) : dayBookings.length > 0 ? (
+                                  <span className="flex-1 bg-sky-100 text-sky-900 font-semibold px-3 py-1 rounded-lg">
+                                    Einzelstunde: {dayBookings[0].userName} (inkl. Golfbude)
+                                  </span>
+                                ) : (
+                                  <span className="flex-1 text-slate-400 px-3 py-1">
+                                    Verfügbar
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {adminSection === 'wallets' && (
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Kundenguthaben verwalten
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Kunde: <strong>{user.name}</strong> ({user.membership}) • Aktuelles
+                        Guthaben:{' '}
+                        <strong className="text-emerald-700">{user.balance.toFixed(2)} €</strong>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={adminWalletScope}
+                        onChange={(e) => setAdminWalletScope(e.target.value)}
+                        className="px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-xs font-bold"
+                      >
+                        <option value="sim">Simulator (credits_sim)</option>
+                        <option value="lessons">Training (credits_lessons)</option>
+                        <option value="group">Kurse (credits_group)</option>
+                      </select>
+                      <input
+                        type="number"
+                        value={adminUserAdjustAmount}
+                        onChange={(e) => setAdminUserAdjustAmount(Number(e.target.value))}
+                        className="w-24 px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm font-bold"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleTopUpBalance(
+                            0,
+                            Math.abs(adminUserAdjustAmount),
+                            `Admin-Aufbuchung (${adminWalletScope})`,
+                            { scope: adminWalletScope }
+                          )
+                        }
+                        className="bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                      >
+                        + Aufbuchen
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleTopUpBalance(
+                            0,
+                            -Math.abs(adminUserAdjustAmount),
+                            `Admin-Abzug (${adminWalletScope})`,
+                            { scope: adminWalletScope }
+                          )
+                        }
+                        className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                      >
+                        - Abziehen
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {adminSection === 'services' && (
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+                    <h3 className="text-base font-bold text-slate-900">Dienste & Preise</h3>
+                    <div className="divide-y divide-slate-100 text-sm">
+                      <div className="py-2.5 flex justify-between">
+                        <span>Golfbude Simulator (60 Min.)</span>
+                        <span className="font-bold">{PRICES.golfbude.toFixed(2)} € • credits_sim</span>
+                      </div>
+                      <div className="py-2.5 flex justify-between">
+                        <span>Einzeltraining mit Christoph (60 Min.)</span>
+                        <span className="font-bold">
+                          {PRICES.christoph.toFixed(2)} € • credits_lessons
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {adminSection === 'vouchers' && (
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+                    <h3 className="text-base font-bold text-slate-900">
+                      Gutscheine ({vouchers.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {vouchers.map((v) => (
+                        <div
+                          key={v.code}
+                          className="flex items-center justify-between text-xs border border-slate-200 rounded-xl px-3.5 py-2.5"
+                        >
+                          <div>
+                            <span className="font-mono font-bold text-slate-900">{v.code}</span>{' '}
+                            <span className="text-slate-500">— {v.label}</span>
+                          </div>
+                          <span className={v.used ? 'text-slate-400' : 'text-emerald-700 font-bold'}>
+                            {v.used ? 'Eingelöst' : 'Aktiv'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         )}
+
+
+
+             
       </main>
 
 
