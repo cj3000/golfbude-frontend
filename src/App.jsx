@@ -685,6 +685,26 @@ const getCustomerHours = (customerId) => {
   };
 };
 
+  {stats.history.length > 0 && (
+  <details className="bg-slate-50 rounded-xl border border-slate-200 px-3 py-2 text-xs">
+    <summary className="font-semibold text-slate-700 cursor-pointer">
+      Stunden-Historie ({stats.history.length} Einträge)
+    </summary>
+    <div className="mt-2 divide-y divide-slate-200">
+      {stats.history.map((h) => (
+        <div key={h.id} className="py-1.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium text-slate-800">
+            {h.date} • {String(h.hour ?? 0).padStart(2, '0')}:00 Uhr — {h.title}
+          </span>
+          <span className="font-bold text-slate-600">
+            {h.duration}h ({h.type === 'christoph' ? 'Trainer' : h.type === 'group' ? 'Kurs' : 'Simulator'})
+          </span>
+        </div>
+      ))}
+    </div>
+  </details>
+)}
+
 
 const filteredCustomers = customers.filter((c) => {
   const q = customerSearch.trim().toLowerCase();
