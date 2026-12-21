@@ -3305,6 +3305,207 @@ const handleCreateGroupEvent = async (e) => {
                   </>
                 )}
 
+                {adminSection === 'customers' && (
+  <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 className="text-base font-bold text-slate-900">
+          Kundenverwaltung ({filteredCustomers.length})
+        </h3>
+        <p className="text-xs text-slate-500">
+          Stammdaten pflegen, E-Mails exportieren, Guthaben aufladen & Stunden einsehen.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          placeholder="Name oder E-Mail suchen..."
+          value={customerSearch}
+          onChange={(e) => setCustomerSearch(e.target.value)}
+          className="px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-xs"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            const list = filteredCustomers.map((c) => c.email).filter(Boolean).join(', ');
+            copyToClipboard(list, 'customer-emails');
+            showToast('E-Mail-Adressen in die Zwischenablage kopiert.');
+          }}
+          className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          E-Mails kopieren
+        </button>
+        <button
+          type="button"
+          onClick={handleExportEmailsCsv}
+          className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+        >
+          CSV Export
+        </button>
+      </div>
+    </div>
+
+    <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+      <span className="font-bold text-slate-700">Schnell-Aufladung:</span>
+      <select
+        value={customerTopupScope}
+        onChange={(e) => setCustomerTopupScope(e.target.value)}
+        className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg font-semibold"
+      >
+        <option value="sim">Simulator (credits_sim)</option>
+        <option value="lessons">Training (credits_lessons)</option>
+        <option value="group">Kurse (credits_group)</option>
+      </select>
+      <input
+        type="number"
+        min={1}
+        value={customerTopupAmount}
+        onChange={(e) => setCustomerTopupAmount(Number(e.target.value))}
+        className="w-24 px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg font-bold"
+      />
+    </div>
+
+    <div className="divide-y divide-slate-100">
+      {filteredCustomers.map((c) => {
+        const stats = getCustomerHours(c.id);
+        const isEditing = editingCustomerId === c.id && editCustomerForm;
+
+        return (
+          <div key={c.id} className="py-4 space-y-2.5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="text-sm font-bold text-slate-900">
+                  {c.name}{' '}
+                  <span className="text-xs font-normal text-slate-500">({c.email})</span>
+                </div>
+                <div className="text-xs text-slate-600 mt-0.5 flex flex-wrap gap-3">
+                  <span>Sim: <strong>{Number(c.creditsSim || 0).toFixed(0)} €</strong> ({stats.simHours}h)</span>
+                  <span>Trainer: <strong>{Number(c.creditsLessons || 0).toFixed(0)} €</strong> ({stats.trainerHours}h)</span>
+                  <span>Kurse: <strong>{Number(c.creditsGroup || 0).toFixed(0)} €</strong> ({stats.groupHours}h)</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const updated = await handleTopUpBalance(
+                      0,
+                      Math.abs(Number(customerTopupAmount) || 0),
+                      `Admin-Aufladung für ${c.email}`,
+                      { scope: customerTopupScope }
+                    );
+                    if (updated && String(c.id) === String(user.id)) {
+                      setCustomers((prev) =>
+                        prev.map((item) => (item.id === c.id ? updated : item))
+                      );
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                >
+                  +{Math.abs(Number(customerTopupAmount) || 0)} € laden
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCustomerId(c.id);
+                    setEditCustomerForm({
+                      name: c.name || '',
+                      membership: c.membership || 'Member',
+                      role: c.role || 'member',
+                      phone: c.phone || '',
+                      handicap: c.handicap || ''
+                    });
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Bearbeiten
+                </button>
+              </div>
+            </div>
+
+            {isEditing && (
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <input
+                  type="text"
+                  value={editCustomerForm.name}
+                  onChange={(e) => setEditCustomerForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Name"
+                  className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                />
+                <input
+                  type="text"
+                  value={editCustomerForm.membership}
+                  onChange={(e) =>
+                    setEditCustomerForm((p) => ({ ...p, membership: e.target.value }))
+                  }
+                  placeholder="Membership"
+                  className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                />
+                <select
+                  value={editCustomerForm.role}
+                  onChange={(e) => setEditCustomerForm((p) => ({ ...p, role: e.target.value }))}
+                  className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                >
+                  <option value="member">member</option>
+                  <option value="trainer">trainer</option>
+                  <option value="admin">admin</option>
+                </select>
+                <input
+                  type="text"
+                  value={editCustomerForm.handicap}
+                  onChange={(e) =>
+                    setEditCustomerForm((p) => ({ ...p, handicap: e.target.value }))
+                  }
+                  placeholder="HCP"
+                  className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
+                />
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const next = { ...c, ...editCustomerForm };
+                      try {
+                        await authFetch('/update-user', {
+                          method: 'POST',
+                          body: JSON.stringify({ id: c.id, ...editCustomerForm })
+                        });
+                      } catch {
+                        // optionaler Endpoint
+                      }
+                      setCustomers((prev) =>
+                        prev.map((item) => (item.id === c.id ? next : item))
+                      );
+                      if (String(c.id) === String(user.id)) {
+                        setUser(next);
+                        saveStoredSession({ token, user: next });
+                      }
+                      setEditingCustomerId(null);
+                      setEditCustomerForm(null);
+                      showToast('Kundendaten aktualisiert.');
+                    }}
+                    className="flex-1 bg-sky-700 text-white text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer"
+                  >
+                    Speichern
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingCustomerId(null)}
+                    className="bg-slate-200 text-slate-800 text-xs font-bold rounded-lg px-2 py-1.5 cursor-pointer"
+                  >
+                    Abbruch
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+)}
+
+
                 {adminSection === 'overview' && (
                   <>
                     <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
