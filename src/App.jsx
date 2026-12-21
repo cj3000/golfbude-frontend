@@ -3011,12 +3011,12 @@ const handleCreateGroupEvent = async (e) => {
         Beschreibung
       </label>
       <textarea
-        rows={2}
-        placeholder="Kurze Infos zum Ablauf, Treffpunkt oder Inhalt..."
-        value={newGroupForm.description}
-        onChange={(e) => setNewGroupForm((p) => ({ ...p, description: e.target.value }))}
-        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-      />
+  rows={2}
+  placeholder="Kurze Infos zum Ablauf, Treffpunkt oder Inhalt..."
+  value={newGroupForm.description}
+  onChange={(e) => setNewGroupForm((p) => ({ ...p, description: e.target.value }))}
+  className="w-full px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+/>
     </div>
 
     <div className="flex justify-end">
