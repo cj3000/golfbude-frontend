@@ -620,6 +620,82 @@ const handleCreateGroupEvent = async (e) => {
   }
 };
 
+const [customers, setCustomers] = useState([]);
+const [customerSearch, setCustomerSearch] = useState('');
+const [editingCustomerId, setEditingCustomerId] = useState(null);
+const [editCustomerForm, setEditCustomerForm] = useState(null);
+const [customerTopupAmount, setCustomerTopupAmount] = useState(50);
+const [customerTopupScope, setCustomerTopupScope] = useState('sim');
+
+useEffect(() => {
+  if (!isLoggedIn || !token || !userIsAdmin || adminSection !== 'customers') return;
+  let cancelled = false;
+
+  (async () => {
+    try {
+      const res = await authFetch('/admin-users', { method: 'GET' });
+      if (!res.ok) throw new Error('no endpoint');
+      const data = await res.json().catch(() => ({}));
+      if (!cancelled && Array.isArray(data.users)) {
+        setCustomers(data.users.map(normalizeUser));
+      }
+    } catch {
+      // Fallback: aktuellen User anzeigen, bis GET /admin-users in n8n steht
+      if (!cancelled) setCustomers([user]);
+    }
+  })();
+
+  return () => {
+    cancelled = true;
+  };
+}, [isLoggedIn, token, userIsAdmin, adminSection, user]);
+
+const getCustomerHours = (customerId) => {
+  const userBookings = bookings.filter(
+    (b) => String(b.userId) === String(customerId) && b.status === 'confirmed'
+  );
+  const sumBy = (pred) =>
+    userBookings
+      .filter(pred)
+      .reduce((acc, b) => acc + Number(b.duration || 1), 0);
+
+  return {
+    simHours: sumBy((b) => b.type === 'golfbude'),
+    trainerHours: sumBy((b) => b.type === 'christoph'),
+    groupHours: sumBy((b) => b.type === 'group')
+  };
+};
+
+const filteredCustomers = customers.filter((c) => {
+  const q = customerSearch.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    String(c.name || '').toLowerCase().includes(q) ||
+    String(c.email || '').toLowerCase().includes(q)
+  );
+});
+
+const handleExportEmailsCsv = () => {
+  const emails = filteredCustomers
+    .map((c) => c.email)
+    .filter(Boolean);
+  if (!emails.length) {
+    showToast('Keine E-Mail-Adressen zum Exportieren gefunden.', 'info');
+    return;
+  }
+  const csv = ['name,email,membership,role', ...filteredCustomers.map((c) =>
+    `"${String(c.name || '').replace(/"/g, '""')}","${c.email || ''}","${c.membership || ''}","${c.role || ''}"`
+  )].join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'golfbude-kunden-emails.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`${emails.length} Kunden-E-Mails als CSV exportiert.`);
+};
 
 
 
