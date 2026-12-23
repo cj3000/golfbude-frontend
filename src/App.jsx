@@ -649,9 +649,14 @@ useEffect(() => {
       const res = await authFetch('/admin-users', { method: 'GET' });
       if (!res.ok) throw new Error('no endpoint');
       const data = await res.json().catch(() => ({}));
-      if (!cancelled && Array.isArray(data.users)) {
-        setCustomers(data.users.map(normalizeUser));
-      }
+     if (!cancelled && Array.isArray(data.users)) {
+  const normalizedUsers = data.users.map((u, idx) => {
+    const norm = normalizeUser(u);
+    return { ...norm, id: norm.id ?? u.Id ?? u.email ?? `user-${idx}` };
+  });
+  setCustomers(normalizedUsers);
+}
+
     } catch {
       // Fallback: aktuellen User anzeigen, bis GET /admin-users in n8n steht
       if (!cancelled) setCustomers([user]);
