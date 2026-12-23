@@ -3475,12 +3475,14 @@ const handleExportEmailsCsv = () => {
     </div>
 
     <div className="divide-y divide-slate-100">
-      {filteredCustomers.map((c) => {
-        const stats = getCustomerHours(c.id);
-        const isEditing = editingCustomerId === c.id && editCustomerForm;
+     {filteredCustomers.map((c, idx) => {
+  const rowKey = getCustomerKey(c, idx);
+  const stats = getCustomerHours(c.id);
+  const isEditing = editingCustomerId === rowKey && editCustomerForm;
 
-        return (
-          <div key={c.id} className="py-4 space-y-2.5">
+  return (
+    <div key={rowKey} className="py-4 space-y-2.5">
+
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-sm font-bold text-slate-900">
