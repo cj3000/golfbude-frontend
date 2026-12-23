@@ -3491,82 +3491,84 @@ const scopeLabelMap = {
   return (
     <div key={rowKey} className="py-4 space-y-2.5">
 
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="text-sm font-bold text-slate-900">
-                  {c.name}{' '}
-                  <span className="text-xs font-normal text-slate-500">({c.email})</span>
-                </div>
-                <div className="text-xs text-slate-600 mt-0.5 flex flex-wrap gap-3">
-                  <span>Sim: <strong>{Number(c.creditsSim || 0).toFixed(0)} €</strong> ({stats.simHours}h)</span>
-                  <span>Trainer: <strong>{Number(c.creditsLessons || 0).toFixed(0)} €</strong> ({stats.trainerHours}h)</span>
-                  <span>Kurse: <strong>{Number(c.creditsGroup || 0).toFixed(0)} €</strong> ({stats.groupHours}h)</span>
-                </div>
-              </div>
+           <div className="flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <div className="text-sm font-bold text-slate-900">
+      {c.name}{' '}
+      <span className="text-xs font-normal text-slate-500">({c.email})</span>
+    </div>
+    <div className="text-xs text-slate-600 mt-0.5 flex flex-wrap gap-3">
+      <span>Sim: <strong>{Number(c.creditsSim || 0).toFixed(0)} €</strong> ({stats.simHours}h)</span>
+      <span>Trainer: <strong>{Number(c.creditsLessons || 0).toFixed(0)} €</strong> ({stats.trainerHours}h)</span>
+      <span>Kurse: <strong>{Number(c.creditsGroup || 0).toFixed(0)} €</strong> ({stats.groupHours}h)</span>
+    </div>
+  </div>
 
-             <select
-  value={rowScope}
-  onChange={(e) =>
-    setCustomerTopupScopes((prev) => ({ ...prev, [rowKey]: e.target.value }))
-  }
-  className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold"
->
-  <option value="sim">Simulator (sim)</option>
-  <option value="lessons">Trainer (lessons)</option>
-  <option value="group">Kurse (group)</option>
-</select>
-
-<button
-  type="button"
-  onClick={async () => {
-    const updated = await handleTopUpBalance(
-      0,
-      topupAmount,
-      `Admin-Aufladung (${scopeLabelMap[rowScope]}) für ${c.email}`,
-      {
-        scope: rowScope,
-        targetUserId: c.id
+  <div className="flex flex-wrap items-center gap-2">
+    <select
+      value={rowScope}
+      onChange={(e) =>
+        setCustomerTopupScopes((prev) => ({ ...prev, [rowKey]: e.target.value }))
       }
-    );
-    if (updated) {
-      setCustomers((prev) =>
-        prev.map((item, i) => {
-          if (getCustomerKey(item, i) !== rowKey) return item;
-          return {
-            ...item,
-            creditsSim: rowScope === 'sim' ? updated.creditsSim : item.creditsSim,
-            creditsLessons:
-              rowScope === 'lessons' ? updated.creditsLessons : item.creditsLessons,
-            creditsGroup:
-              rowScope === 'group' ? updated.creditsGroup : item.creditsGroup
-          };
-        })
-      );
-    }
-  }}
-  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
->
-  +{topupAmount} € {scopeLabelMap[rowScope]}
-</button>
+      className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold"
+    >
+      <option value="sim">Simulator (sim)</option>
+      <option value="lessons">Trainer (lessons)</option>
+      <option value="group">Kurse (group)</option>
+    </select>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingCustomerId(c.id);
-                    setEditCustomerForm({
-                      name: c.name || '',
-                      membership: c.membership || 'Member',
-                      role: c.role || 'member',
-                      phone: c.phone || '',
-                      handicap: c.handicap || ''
-                    });
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Bearbeiten
-                </button>
-              </div>
-            </div>
+    <button
+      type="button"
+      onClick={async () => {
+        const updated = await handleTopUpBalance(
+          0,
+          topupAmount,
+          `Admin-Aufladung (${scopeLabelMap[rowScope]}) für ${c.email}`,
+          {
+            scope: rowScope,
+            targetUserId: c.id
+          }
+        );
+        if (updated) {
+          setCustomers((prev) =>
+            prev.map((item, i) => {
+              if (getCustomerKey(item, i) !== rowKey) return item;
+              return {
+                ...item,
+                creditsSim: rowScope === 'sim' ? updated.creditsSim : item.creditsSim,
+                creditsLessons:
+                  rowScope === 'lessons' ? updated.creditsLessons : item.creditsLessons,
+                creditsGroup:
+                  rowScope === 'group' ? updated.creditsGroup : item.creditsGroup
+              };
+            })
+          );
+        }
+      }}
+      className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+    >
+      +{topupAmount} € {scopeLabelMap[rowScope]}
+    </button>
+
+    <button
+      type="button"
+      onClick={() => {
+        setEditingCustomerId(rowKey);
+        setEditCustomerForm({
+          name: c.name || '',
+          membership: c.membership || 'Member',
+          role: c.role || 'member',
+          phone: c.phone || '',
+          handicap: c.handicap || ''
+        });
+      }}
+      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+    >
+      Bearbeiten
+    </button>
+  </div>
+</div>
+
 
             {isEditing && (
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
