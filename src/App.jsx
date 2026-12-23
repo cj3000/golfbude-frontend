@@ -3479,6 +3479,14 @@ const handleExportEmailsCsv = () => {
   const rowKey = getCustomerKey(c, idx);
   const stats = getCustomerHours(c.id);
   const isEditing = editingCustomerId === rowKey && editCustomerForm;
+    const rowScope = customerTopupScopes[rowKey] || customerTopupScope || 'sim';
+const topupAmount = Math.abs(Number(customerTopupAmount) || 0);
+const scopeLabelMap = {
+  sim: 'Simulator',
+  lessons: 'Trainer',
+  group: 'Kurse'
+};
+
 
   return (
     <div key={rowKey} className="py-4 space-y-2.5">
