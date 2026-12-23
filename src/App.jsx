@@ -628,12 +628,17 @@ const handleCreateGroupEvent = async (e) => {
   }
 };
 
+const getCustomerKey = (c, idx = 0) =>
+  String(c?.id ?? c?.Id ?? c?.email ?? `row-${idx}`);
+
 const [customers, setCustomers] = useState([]);
 const [customerSearch, setCustomerSearch] = useState('');
 const [editingCustomerId, setEditingCustomerId] = useState(null);
 const [editCustomerForm, setEditCustomerForm] = useState(null);
 const [customerTopupAmount, setCustomerTopupAmount] = useState(50);
 const [customerTopupScope, setCustomerTopupScope] = useState('sim');
+const [customerTopupScopes, setCustomerTopupScopes] = useState({});
+
 
 useEffect(() => {
   if (!isLoggedIn || !token || !userIsAdmin || adminSection !== 'customers') return;
