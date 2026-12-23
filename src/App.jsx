@@ -3504,47 +3504,51 @@ const scopeLabelMap = {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
+             <select
+  value={rowScope}
+  onChange={(e) =>
+    setCustomerTopupScopes((prev) => ({ ...prev, [rowKey]: e.target.value }))
+  }
+  className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs font-semibold"
+>
+  <option value="sim">Simulator (sim)</option>
+  <option value="lessons">Trainer (lessons)</option>
+  <option value="group">Kurse (group)</option>
+</select>
+
+<button
   type="button"
   onClick={async () => {
     const updated = await handleTopUpBalance(
       0,
-      Math.abs(Number(customerTopupAmount) || 0),
-      `Admin-Aufladung für ${c.email}`,
+      topupAmount,
+      `Admin-Aufladung (${scopeLabelMap[rowScope]}) für ${c.email}`,
       {
-        scope: customerTopupScope,
+        scope: rowScope,
         targetUserId: c.id
       }
     );
     if (updated) {
       setCustomers((prev) =>
-        prev.map((item) =>
-          String(item.id) === String(c.id)
-            ? {
-                ...item,
-                creditsSim:
-                  customerTopupScope === 'sim'
-                    ? updated.creditsSim
-                    : item.creditsSim,
-                creditsLessons:
-                  customerTopupScope === 'lessons'
-                    ? updated.creditsLessons
-                    : item.creditsLessons,
-                creditsGroup:
-                  customerTopupScope === 'group'
-                    ? updated.creditsGroup
-                    : item.creditsGroup
-              }
-            : item
-        )
+        prev.map((item, i) => {
+          if (getCustomerKey(item, i) !== rowKey) return item;
+          return {
+            ...item,
+            creditsSim: rowScope === 'sim' ? updated.creditsSim : item.creditsSim,
+            creditsLessons:
+              rowScope === 'lessons' ? updated.creditsLessons : item.creditsLessons,
+            creditsGroup:
+              rowScope === 'group' ? updated.creditsGroup : item.creditsGroup
+          };
+        })
       );
     }
   }}
   className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
 >
-  +{Math.abs(Number(customerTopupAmount) || 0)} € laden
+  +{topupAmount} € {scopeLabelMap[rowScope]}
 </button>
+
                 <button
                   type="button"
                   onClick={() => {
