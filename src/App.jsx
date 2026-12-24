@@ -3594,7 +3594,7 @@ const scopeLabelMap = {
                   onChange={(e) => setEditCustomerForm((p) => ({ ...p, role: e.target.value }))}
                   className="px-2.5 py-1.5 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs"
                 >
-                  <option value="member">member</option>
+                  <option value="member">client</option>
                   <option value="trainer">trainer</option>
                   <option value="admin">admin</option>
                 </select>
