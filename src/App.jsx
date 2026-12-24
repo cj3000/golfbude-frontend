@@ -210,8 +210,9 @@ const switchAppMode = (nextMode) => {
   const [registerSuccess, setRegisterSuccess] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
 
-  const normalizeUser = (u = {}) => ({
-  id: u.id,
+ 
+    const normalizeUser = (u = {}) => ({
+  id: u.id ?? u.Id,
   name: u.name || u.email || 'Mitglied',
   email: u.email || '',
   membership: u.membership || 'Member',
