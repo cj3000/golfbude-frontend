@@ -535,12 +535,15 @@ const [newGroupForm, setNewGroupForm] = useState({
   date: new Date().toISOString().slice(0, 10),
   hour: 18,
   duration: 2,
-  price: 45,
+  price: 25,
   maxSpots: 6,
   description: '',
   repeatInterval: 'none', // 'none' | 'weekly' | 'biweekly'
-  repeatCount: 4 // inkl. Starttermin (1..24)
+  repeatCount: 4, // inkl. Starttermin (1..24)
+  bookingMode: 'single', // 'single' | 'package' | 'both'
+  packagePrice: 0
 });
+
 const [isCreatingGroup, setIsCreatingGroup] = useState(false);
 
 const buildOccurrenceDates = (startIso, interval, count) => {
