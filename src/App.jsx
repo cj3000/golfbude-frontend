@@ -574,11 +574,18 @@ const handleCreateGroupEvent = async (e) => {
     newGroupForm.repeatInterval,
     newGroupForm.repeatCount
   );
-
+  // Neu: gemeinsame Serien-ID, sobald es mehr als 1 Termin ist
+  const seriesId = dates.length > 1 ? `ser_${Date.now()}` : null;
+  const bookingMode = dates.length > 1 ? newGroupForm.bookingMode : 'single';
+  const packagePrice =
+    dates.length > 1 && bookingMode !== 'single'
+      ? Number(newGroupForm.packagePrice || newGroupForm.price * dates.length)
+      : 0;
+  
   setIsCreatingGroup(true);
   const createdEvents = [];
 
-  try {
+   try {
     for (const isoDate of dates) {
       const res = await authFetch('/create-group-event', {
         method: 'POST',
@@ -590,7 +597,10 @@ const handleCreateGroupEvent = async (e) => {
           duration: Number(newGroupForm.duration),
           price: Number(newGroupForm.price),
           maxSpots: Number(newGroupForm.maxSpots),
-          description: newGroupForm.description.trim()
+          description: newGroupForm.description.trim(),
+          seriesId,
+          bookingMode,
+          packagePrice
         })
       });
 
