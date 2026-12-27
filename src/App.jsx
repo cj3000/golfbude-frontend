@@ -3239,40 +3239,78 @@ const handleExportEmailsCsv = () => {
                                   
 
             {/* NEU: Wiederholung / Serie */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                  Wiederholung
-                </label>
-                <select
-                  value={newGroupForm.repeatInterval}
-                  onChange={(e) =>
-                    setNewGroupForm((p) => ({ ...p, repeatInterval: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-                >
-                  <option value="none">Einmalig</option>
-                  <option value="weekly">Wöchentlich (z. B. jeden Freitag)</option>
-                  <option value="biweekly">Alle 2 Wochen</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                  Anzahl Termine (inkl. Start)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={24}
-                  disabled={newGroupForm.repeatInterval === 'none'}
-                  value={newGroupForm.repeatCount}
-                  onChange={(e) =>
-                    setNewGroupForm((p) => ({ ...p, repeatCount: Number(e.target.value) }))
-                  }
-                  className="w-full px-3 py-2 bg-white text-slate-900 disabled:bg-slate-100 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
-                />
-              </div>
-            </div>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <div>
+    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+      Wiederholung
+    </label>
+    <select
+      value={newGroupForm.repeatInterval}
+      onChange={(e) =>
+        setNewGroupForm((p) => ({ ...p, repeatInterval: e.target.value }))
+      }
+      className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+    >
+      <option value="none">Einmalig</option>
+      <option value="weekly">Wöchentlich (z. B. jeden Freitag)</option>
+      <option value="biweekly">Alle 2 Wochen</option>
+    </select>
+  </div>
+  <div>
+    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+      Anzahl Termine (inkl. Start)
+    </label>
+    <input
+      type="number"
+      min={1}
+      max={24}
+      disabled={newGroupForm.repeatInterval === 'none'}
+      value={newGroupForm.repeatCount}
+      onChange={(e) =>
+        setNewGroupForm((p) => ({ ...p, repeatCount: Number(e.target.value) }))
+      }
+      className="w-full px-3 py-2 bg-white text-slate-900 disabled:bg-slate-100 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+    />
+  </div>
+</div>
+
+{/* HIER Punkt 3 einsetzen */}
+{newGroupForm.repeatInterval !== 'none' && (
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-sky-50/70 p-3 rounded-xl border border-sky-200">
+    <div>
+      <label className="block text-[11px] font-bold uppercase text-sky-900 mb-1">
+        Buchungsart der Serie
+      </label>
+      <select
+        value={newGroupForm.bookingMode}
+        onChange={(e) =>
+          setNewGroupForm((p) => ({ ...p, bookingMode: e.target.value }))
+        }
+        className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+      >
+        <option value="single">Nur einzeln buchbar (Drop-in)</option>
+        <option value="package">Nur als Komplettpaket</option>
+        <option value="both">Beides (Einzeln oder Paket)</option>
+      </select>
+    </div>
+    <div>
+      <label className="block text-[11px] font-bold uppercase text-sky-900 mb-1">
+        Paketpreis gesamt (€)
+      </label>
+      <input
+        type="number"
+        min={0}
+        step="1"
+        disabled={newGroupForm.bookingMode === 'single'}
+        value={newGroupForm.packagePrice}
+        placeholder={String(Number(newGroupForm.price || 0) * Number(newGroupForm.repeatCount || 1))}
+        onChange={(e) =>
+          setNewGroupForm((p) => ({ ...p, packagePrice: Number(e.target.value) }))
+        }
+        className="w-full px-3 py-2 bg-white text-slate-900 disabled:bg-slate-100 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-600"
+      />
+    </div>
+  </div>
 
             {/* 3. Beschreibung (wie gehabt) */}
 
